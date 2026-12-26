@@ -1,0 +1,2625 @@
+# French translation of Recomp Hub.
+# Machine-drafted, not yet reviewed by a native speaker (see docs/TRANSLATING.md).
+#
+# Glossary (use these words on every screen):
+#   Recomp Hub, Steam, Steam Deck, SteamOS, AppImage, GitHub: never translated.
+#   Play: Jouer
+#   Safe Mode: Mode sans échec
+#   mods: mods (le mod, les mods); Mods (screen title): Mods
+#   Removed mods: Mods retirés
+#   update: mise à jour (les mises à jour)
+#   setup: configuration (verb: configurer); Setup & Repair: Configurer & réparer
+#   diagnostics: diagnostic (Diagnostic report: rapport de diagnostic)
+#   shader: shader (les shaders, le cache des shaders)
+#   controller: manette
+#   settings: paramètres
+#   preset: préréglage
+#   online play: jeu en ligne; online name: pseudo en ligne
+#   release (on GitHub): version publiée
+#
+# Style: "vous" form, as in most French game menus. Button labels use the infinitive
+# (Jouer, Annuler). A space goes before : ; ? ! % and inside « » (French usage; plain
+# spaces for now, a no-break space needs a review of line wrapping first).
+# Button names quoted in sentences use « » and the French label.
+# Keyboard keys as French Windows shows them: Ctrl, Maj, Retour arrière, Espace.
+# Sizes: octet, Ko, Mo, Go, To.
+msgid ""
+msgstr ""
+"Project-Id-Version: recomp-hub\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: apps/recomp-hub/src/browser.rs:86
+msgid "Up one folder"
+msgstr "Dossier parent"
+
+#: apps/recomp-hub/src/browser.rs:92
+msgid "Use this folder"
+msgstr "Utiliser ce dossier"
+
+#: apps/recomp-hub/src/browser.rs:113
+msgid "This folder cannot be opened: {error}"
+msgstr "Impossible d'ouvrir ce dossier : {error}"
+
+#. the top of the file browser: drives, home folder and other start points.
+#: apps/recomp-hub/src/browser.rs:179
+msgid "Places"
+msgstr "Emplacements"
+
+#: apps/recomp-hub/src/browser.rs:206
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] "{n} octet"
+msgstr[1] "{n} octets"
+
+#: apps/recomp-hub/src/browser.rs:207
+msgid "{size} KB"
+msgstr "{size} Ko"
+
+#: apps/recomp-hub/src/browser.rs:208
+#: apps/recomp-hub/src/main.rs:3560
+#: apps/recomp-hub/src/main.rs:3562
+msgid "{size} MB"
+msgstr "{size} Mo"
+
+#: apps/recomp-hub/src/browser.rs:209
+#: apps/recomp-hub/src/main.rs:3558
+msgid "{size} GB"
+msgstr "{size} Go"
+
+#: apps/recomp-hub/src/browser.rs:210
+msgid "{size} TB"
+msgstr "{size} To"
+
+#. the user's home folder (a start point of the file browser).
+#: apps/recomp-hub/src/browser.rs:225
+msgid "Home"
+msgstr "Dossier personnel"
+
+#: apps/recomp-hub/src/browser.rs:226
+msgid "Downloads"
+msgstr "Téléchargements"
+
+#: apps/recomp-hub/src/browser.rs:227
+msgid "Desktop"
+msgstr "Bureau"
+
+#: apps/recomp-hub/src/browser.rs:228
+msgid "Documents"
+msgstr "Documents"
+
+#: apps/recomp-hub/src/browser.rs:233
+#: apps/recomp-hub/src/browser.rs:240
+msgid "Drive {drive}"
+msgstr "Lecteur {drive}"
+
+#. the root of the file system (/) in the file browser.
+#: apps/recomp-hub/src/browser.rs:244
+msgid "Computer"
+msgstr "Ordinateur"
+
+#: apps/recomp-hub/src/components_screen.rs:52
+msgid " and {n} more file"
+msgid_plural " and {n} more files"
+msgstr[0] " et {n} autre fichier"
+msgstr[1] " et {n} autres fichiers"
+
+#: apps/recomp-hub/src/components_screen.rs:95
+msgid "Not installed"
+msgstr "Non installé"
+
+#: apps/recomp-hub/src/components_screen.rs:95
+msgid "Install ({size})"
+msgstr "Installer ({size})"
+
+#: apps/recomp-hub/src/components_screen.rs:98
+msgid "{n} file was changed since it was placed: {files}"
+msgid_plural "{n} files were changed since they were placed: {files}"
+msgstr[0] "{n} fichier a été modifié depuis qu'il a été placé : {files}"
+msgstr[1] "{n} fichiers ont été modifiés depuis qu'ils ont été placés : {files}"
+
+#: apps/recomp-hub/src/components_screen.rs:100
+#: apps/recomp-hub/src/components_screen.rs:105
+msgid "Repair ({size})"
+msgstr "Réparer ({size})"
+
+#: apps/recomp-hub/src/components_screen.rs:102
+msgid "Installed"
+msgstr "Installé"
+
+#: apps/recomp-hub/src/components_screen.rs:102
+msgid "Check files"
+msgstr "Vérifier les fichiers"
+
+#: apps/recomp-hub/src/components_screen.rs:104
+msgid "A new version is available."
+msgstr "Une nouvelle version est disponible."
+
+#: apps/recomp-hub/src/components_screen.rs:104
+msgid "Update ({size})"
+msgstr "Mettre à jour ({size})"
+
+#: apps/recomp-hub/src/components_screen.rs:105
+msgid "Damaged: {problem}"
+msgstr "Endommagé : {problem}"
+
+#: apps/recomp-hub/src/components_screen.rs:106
+msgid "Not installed: {problem}. Recomp Hub leaves these files alone."
+msgstr "Non installé : {problem}. Recomp Hub ne touche pas à ces fichiers."
+
+#: apps/recomp-hub/src/components_screen.rs:112
+msgid "Downloaded from {source} ({size})."
+msgstr "Téléchargé depuis {source} ({size})."
+
+#: apps/recomp-hub/src/components_screen.rs:115
+msgid "Folder: {folder}"
+msgstr "Dossier : {folder}"
+
+#: apps/recomp-hub/src/components_screen.rs:116
+msgid "License: {file}"
+msgstr "Licence : {file}"
+
+#: apps/recomp-hub/src/components_screen.rs:128
+msgid "Made for {vendors} graphics; this PC has none of them."
+msgstr "Conçu pour les cartes graphiques {vendors} ; ce PC n'en a aucune."
+
+#: apps/recomp-hub/src/components_screen.rs:164
+#: apps/recomp-hub/src/main.rs:1689
+#: apps/recomp-hub/src/main.rs:3213
+#: apps/recomp-hub/src/main.rs:3329
+msgid "Wait for the current step to finish, or cancel it first."
+msgstr "Attendez la fin de l'étape en cours, ou annulez-la d'abord."
+
+#: apps/recomp-hub/src/components_screen.rs:210
+msgid "Downloading {name}..."
+msgstr "Téléchargement de {name}..."
+
+#: apps/recomp-hub/src/components_screen.rs:211
+msgid "Checking the files of {name}..."
+msgstr "Vérification des fichiers de {name}..."
+
+#: apps/recomp-hub/src/components_screen.rs:212
+msgid "Removing {name}..."
+msgstr "Retrait de {name}..."
+
+#: apps/recomp-hub/src/components_screen.rs:232
+#: apps/recomp-hub/src/main.rs:3446
+msgid "Downloading: {done} of {total}"
+msgstr "Téléchargement : {done} sur {total}"
+
+#: apps/recomp-hub/src/components_screen.rs:272
+msgid "{name} is installed. The download matched its checksum, and its license file is in place."
+msgstr "{name} est installé. Le téléchargement correspondait à sa somme de contrôle, et son fichier de licence est en place."
+
+#: apps/recomp-hub/src/components_screen.rs:274
+msgid "Cancelled. Nothing was changed."
+msgstr "Annulé. Rien n'a été modifié."
+
+#: apps/recomp-hub/src/components_screen.rs:277
+msgid "{name} could not be installed: {error}"
+msgstr "{name} n'a pas pu être installé : {error}"
+
+#: apps/recomp-hub/src/components_screen.rs:281
+msgid "All files of {name} are as they were placed."
+msgstr "Tous les fichiers de {name} sont tels qu'ils ont été placés."
+
+#: apps/recomp-hub/src/components_screen.rs:286
+msgid "Some files of {name} changed. Choose Repair to place them again."
+msgstr "Certains fichiers de {name} ont changé. Choisissez Réparer pour les replacer."
+
+#: apps/recomp-hub/src/components_screen.rs:288
+msgid "The files of {name} could not be checked: {error}"
+msgstr "Les fichiers de {name} n'ont pas pu être vérifiés : {error}"
+
+#: apps/recomp-hub/src/components_screen.rs:294
+msgid "{name} was removed."
+msgstr "{name} a été retiré."
+
+#: apps/recomp-hub/src/components_screen.rs:296
+msgid "{name} was removed. These files stay, because Recomp Hub did not place them or they were changed: {files}"
+msgstr "{name} a été retiré. Ces fichiers restent, car Recomp Hub ne les a pas placés ou ils ont été modifiés : {files}"
+
+#: apps/recomp-hub/src/components_screen.rs:305
+msgid "{name} could not be removed completely: {error}"
+msgstr "{name} n'a pas pu être retiré entièrement : {error}"
+
+#. fills {style} in "Button prompts are shown in {style} style."
+#: apps/recomp-hub/src/gamepad.rs:79
+msgid "keyboard"
+msgstr "clavier"
+
+#: apps/recomp-hub/src/install_screen.rs:71
+msgid "Recomp Hub copies the game from {folder} to the place you choose and checks every file. The folder you opened stays as it is."
+msgstr "Recomp Hub copie le jeu de {folder} vers l'emplacement de votre choix et vérifie chaque fichier. Le dossier que vous avez ouvert reste tel quel."
+
+#: apps/recomp-hub/src/install_screen.rs:92
+msgid "This game is already in that folder."
+msgstr "Ce jeu est déjà dans ce dossier."
+
+#: apps/recomp-hub/src/install_screen.rs:102
+msgid "The game cannot be installed there: {error}"
+msgstr "Impossible d'installer le jeu à cet endroit : {error}"
+
+#: apps/recomp-hub/src/install_screen.rs:115
+msgid "Choose where to install"
+msgstr "Choisir où installer"
+
+#: apps/recomp-hub/src/install_screen.rs:116
+msgid "Open the folder the game should go into and choose \"Use this folder\". A folder named {folder} is made there."
+msgstr "Ouvrez le dossier où mettre le jeu et choisissez « Utiliser ce dossier ». Un dossier nommé {folder} y est créé."
+
+#: apps/recomp-hub/src/install_screen.rs:152
+msgid "Copying and checking the game's files..."
+msgstr "Copie et vérification des fichiers du jeu..."
+
+#: apps/recomp-hub/src/install_screen.rs:178
+msgid "Cancelled. Nothing was installed."
+msgstr "Annulé. Rien n'a été installé."
+
+#: apps/recomp-hub/src/install_screen.rs:195
+msgid "The copy in {folder} cannot be opened: {error}"
+msgstr "Impossible d'ouvrir la copie dans {folder} : {error}"
+
+#: apps/recomp-hub/src/install_screen.rs:224
+msgid "Installed in {folder}."
+msgstr "Installé dans {folder}."
+
+#: apps/recomp-hub/src/install_screen.rs:255
+msgid "The shaders are compiled for your graphics driver."
+msgstr "Les shaders sont compilés pour votre pilote graphique."
+
+#: apps/recomp-hub/src/install_screen.rs:273
+#: apps/recomp-hub/src/main.rs:2269
+#: apps/recomp-hub/src/main.rs:3070
+msgid "Starting..."
+msgstr "Lancement..."
+
+#: apps/recomp-hub/src/install_screen.rs:315
+msgid "Cancelled. You can start again at any time."
+msgstr "Annulé. Vous pouvez recommencer à tout moment."
+
+#: apps/recomp-hub/src/install_screen.rs:321
+msgid "The shaders could not be compiled: {error}"
+msgstr "Impossible de compiler les shaders : {error}"
+
+#: apps/recomp-hub/src/install_screen.rs:322
+#: apps/recomp-hub/src/main.rs:2354
+msgid "Full output: {file}"
+msgstr "Sortie complète : {file}"
+
+#: apps/recomp-hub/src/main.rs:257
+msgid "An interrupted update could not be finished: {error}"
+msgstr "Une mise à jour interrompue n'a pas pu être terminée : {error}"
+
+#: apps/recomp-hub/src/main.rs:277
+msgid "An interrupted mod change could not be finished ({error}). Nothing was deleted."
+msgstr "Une modification de mods interrompue n'a pas pu être terminée ({error}). Rien n'a été supprimé."
+
+#: apps/recomp-hub/src/main.rs:288
+#: apps/recomp-hub/src/main.rs:322
+msgid "Your settings could not be put back after Safe Mode ({error})."
+msgstr "Vos paramètres n'ont pas pu être rétablis après le Mode sans échec ({error})."
+
+#: apps/recomp-hub/src/main.rs:297
+msgid "Your mod settings were restored after Safe Mode."
+msgstr "Vos paramètres de mods ont été rétablis après le Mode sans échec."
+
+#. {settings} is a list of the game's setting names (not translated).
+#: apps/recomp-hub/src/main.rs:300
+msgid "Your mod settings were restored after Safe Mode. Changes you made in the game were kept: {settings}."
+msgstr "Vos paramètres de mods ont été rétablis après le Mode sans échec. Les changements faits dans le jeu ont été gardés : {settings}."
+
+#: apps/recomp-hub/src/main.rs:320
+msgid "Your settings could not be put back after Safe Mode ({error}). Recomp Hub tries again when it starts."
+msgstr "Vos paramètres n'ont pas pu être rétablis après le Mode sans échec ({error}). Recomp Hub réessaiera à son prochain démarrage."
+
+#: apps/recomp-hub/src/main.rs:337
+msgid "The graphics driver changed, so the old shader cache was cleared. The game rebuilds shaders while you play; the first minutes may stutter."
+msgstr "Le pilote graphique a changé, l'ancien cache des shaders a donc été vidé. Le jeu reconstruit les shaders pendant que vous jouez ; les premières minutes peuvent saccader."
+
+#: apps/recomp-hub/src/main.rs:442
+#: apps/recomp-hub/src/main.rs:1581
+#: apps/recomp-hub/ui/app.slint:1026
+#: apps/recomp-hub/ui/app.slint:1464
+msgid "Graphics"
+msgstr "Graphismes"
+
+#: apps/recomp-hub/src/main.rs:451
+#: apps/recomp-hub/src/main.rs:2858
+#: apps/recomp-hub/ui/app.slint:1805
+msgid "Mods"
+msgstr "Mods"
+
+#: apps/recomp-hub/src/main.rs:454
+#: apps/recomp-hub/ui/app.slint:1604
+msgid "Components"
+msgstr "Composants"
+
+#: apps/recomp-hub/src/main.rs:457
+#: apps/recomp-hub/ui/app.slint:194
+#: apps/recomp-hub/ui/app.slint:220
+msgid "Compile Shaders"
+msgstr "Compiler les shaders"
+
+#: apps/recomp-hub/src/main.rs:460
+#: apps/recomp-hub/ui/app.slint:1498
+msgid "Updates"
+msgstr "Mises à jour"
+
+#: apps/recomp-hub/src/main.rs:501
+msgid "Update available: {version}"
+msgstr "Mise à jour disponible : {version}"
+
+#: apps/recomp-hub/src/main.rs:631
+msgid "Recomp Hub is already open for {game}. Use the window that is already open; this one starts nothing."
+msgstr "Recomp Hub est déjà ouvert pour {game}. Utilisez la fenêtre déjà ouverte ; celle-ci ne lance rien."
+
+#: apps/recomp-hub/src/main.rs:636
+msgid "Recomp Hub could not check whether it is already open for this game. Close any other Recomp Hub window for it before playing."
+msgstr "Recomp Hub n'a pas pu vérifier s'il est déjà ouvert pour ce jeu. Fermez toute autre fenêtre Recomp Hub de ce jeu avant de jouer."
+
+#: apps/recomp-hub/src/main.rs:647
+#: apps/recomp-hub/src/main.rs:4551
+msgid "Multiplayer"
+msgstr "Multijoueur"
+
+#: apps/recomp-hub/src/main.rs:648
+#: apps/recomp-hub/src/main.rs:4550
+msgid "Support the developer"
+msgstr "Soutenir le développeur"
+
+#: apps/recomp-hub/src/main.rs:649
+#: apps/recomp-hub/src/main.rs:4552
+msgid "Play in Safe Mode"
+msgstr "Jouer en mode sans échec"
+
+#: apps/recomp-hub/src/main.rs:710
+#: apps/recomp-hub/src/main.rs:1806
+msgid "The game could not be started: {error}"
+msgstr "Impossible de lancer le jeu : {error}"
+
+#: apps/recomp-hub/src/main.rs:727
+msgid "The game closed right after starting (exit code {code}). Its output is in {file}."
+msgstr "Le jeu s'est fermé juste après son lancement (code de sortie {code}). Sa sortie se trouve dans {file}."
+
+#: apps/recomp-hub/src/main.rs:732
+msgid "The game closed right after starting (exit code unknown). Its output is in {file}."
+msgstr "Le jeu s'est fermé juste après son lancement (code de sortie inconnu). Sa sortie se trouve dans {file}."
+
+#: apps/recomp-hub/src/main.rs:812
+#: apps/recomp-hub/src/main.rs:2690
+msgid "Recomp Hub opens a game from its folder. Place Recomp Hub in a game folder that contains recomp-hub.toml or recomplauncher.json, start it with --game <folder>, or choose the folder now."
+msgstr "Recomp Hub ouvre un jeu depuis son dossier. Placez Recomp Hub dans un dossier de jeu qui contient recomp-hub.toml ou recomplauncher.json, lancez-le avec --game <dossier>, ou choisissez le dossier maintenant."
+
+#: apps/recomp-hub/src/main.rs:826
+msgid "Already open"
+msgstr "Déjà ouvert"
+
+#: apps/recomp-hub/src/main.rs:850
+msgid ""
+"The game folder's recomp-hub.toml could not be used.\n"
+"\n"
+"{error}"
+msgstr ""
+"Le fichier recomp-hub.toml du dossier du jeu est inutilisable.\n"
+"\n"
+"{error}"
+
+#: apps/recomp-hub/src/main.rs:1142
+#: apps/recomp-hub/ui/app.slint:165
+msgid "Buy me a coffee"
+msgstr "Offrez-moi un café"
+
+#: apps/recomp-hub/src/main.rs:1272
+msgid "The game is being copied. Wait until it is finished, or cancel it first."
+msgstr "Le jeu est en cours de copie. Attendez la fin, ou annulez d'abord."
+
+#: apps/recomp-hub/src/main.rs:1285
+msgid "An update is being installed. Wait until it is finished, or cancel it first."
+msgstr "Une mise à jour est en cours d'installation. Attendez qu'elle soit terminée, ou annulez-la d'abord."
+
+#: apps/recomp-hub/src/main.rs:1291
+msgid "A mod is being added. Wait until it is finished, or cancel it first."
+msgstr "Un mod est en cours d'ajout. Attendez la fin, ou annulez d'abord."
+
+#: apps/recomp-hub/src/main.rs:1293
+msgid "A mod change is running. Wait a moment until it is finished."
+msgstr "Une modification de mods est en cours. Patientez un instant jusqu'à la fin."
+
+#: apps/recomp-hub/src/main.rs:1458
+msgid "No controller is connected. You can use the keyboard and mouse, or connect a controller now: it is detected right away. On Steam Deck, the built-in controls work through Steam Input."
+msgstr "Aucune manette n'est connectée. Vous pouvez utiliser le clavier et la souris, ou brancher une manette maintenant : elle est détectée tout de suite. Sur Steam Deck, les commandes intégrées passent par Steam Input."
+
+#: apps/recomp-hub/src/main.rs:1460
+msgid "Recomp Hub found {n} controller. Button prompts are shown in {style} style. The game uses its own controller settings, which you can change in its menus."
+msgid_plural "Recomp Hub found {n} controllers. Button prompts are shown in {style} style. The game uses its own controller settings, which you can change in its menus."
+msgstr[0] "Recomp Hub a trouvé {n} manette. Les boutons sont affichés en style {style}. Le jeu utilise ses propres réglages de manette, modifiables dans ses menus."
+msgstr[1] "Recomp Hub a trouvé {n} manettes. Les boutons sont affichés en style {style}. Le jeu utilise ses propres réglages de manette, modifiables dans ses menus."
+
+#. {platform} is the game's original console, from its manifest.
+#: apps/recomp-hub/src/main.rs:1553
+msgid "Native PC port · originally on {platform}"
+msgstr "Portage PC natif · à l'origine sur {platform}"
+
+#: apps/recomp-hub/src/main.rs:1556
+msgid "Version {version}"
+msgstr "Version {version}"
+
+#. the steps of the setup screen, shown in a list beside it.
+#: apps/recomp-hub/src/main.rs:1575
+msgid "Welcome"
+msgstr "Bienvenue"
+
+#: apps/recomp-hub/src/main.rs:1576
+msgid "Game Files"
+msgstr "Fichiers du jeu"
+
+#: apps/recomp-hub/src/main.rs:1577
+#: apps/recomp-hub/ui/app.slint:1100
+msgid "Install"
+msgstr "Installer"
+
+#: apps/recomp-hub/src/main.rs:1578
+msgid "Prepare"
+msgstr "Préparation"
+
+#: apps/recomp-hub/src/main.rs:1579
+msgid "Shaders"
+msgstr "Shaders"
+
+#: apps/recomp-hub/src/main.rs:1580
+#: apps/recomp-hub/ui/app.slint:1007
+msgid "Controller"
+msgstr "Manette"
+
+#. the last setup step ("finished"), not the keyboard's Done key.
+#: apps/recomp-hub/src/main.rs:1583
+msgctxt "setup step"
+msgid "Done"
+msgstr "Terminé"
+
+#. the status shown on the home screen while the game runs.
+#: apps/recomp-hub/src/main.rs:1629
+msgid "Playing"
+msgstr "En jeu"
+
+#: apps/recomp-hub/src/main.rs:1629
+msgid "The game is running."
+msgstr "Le jeu est en cours."
+
+#: apps/recomp-hub/src/main.rs:1629
+msgid "Playing..."
+msgstr "En jeu..."
+
+#: apps/recomp-hub/src/main.rs:1631
+msgid "Updating"
+msgstr "Mise à jour"
+
+#: apps/recomp-hub/src/main.rs:1631
+#: apps/recomp-hub/src/main.rs:3518
+msgid "An update is being installed. Play is available again when it is finished."
+msgstr "Une mise à jour est en cours d'installation. « Jouer » sera de nouveau disponible une fois terminée."
+
+#: apps/recomp-hub/src/main.rs:1631
+msgid "Updating…"
+msgstr "Mise à jour…"
+
+#: apps/recomp-hub/src/main.rs:1634
+msgid "Ready to Play"
+msgstr "Prêt à jouer"
+
+#: apps/recomp-hub/src/main.rs:1634
+#: apps/recomp-hub/src/ui_harness.rs:1578
+#: apps/recomp-hub/ui/app.slint:304
+#: apps/recomp-hub/ui/app.slint:1059
+msgid "Play"
+msgstr "Jouer"
+
+#: apps/recomp-hub/src/main.rs:1635
+msgid "Setup Required"
+msgstr "Configuration requise"
+
+#: apps/recomp-hub/src/main.rs:1635
+msgid "Set Up"
+msgstr "Configurer"
+
+#: apps/recomp-hub/src/main.rs:1636
+msgid "Installation Problem"
+msgstr "Problème d'installation"
+
+#: apps/recomp-hub/src/main.rs:1636
+msgid "Details"
+msgstr "Détails"
+
+#: apps/recomp-hub/src/main.rs:1773
+msgid "Safe Mode could not change the game's settings ({error}). The game was not started."
+msgstr "Le Mode sans échec n'a pas pu modifier les paramètres du jeu ({error}). Le jeu n'a pas été lancé."
+
+#: apps/recomp-hub/src/main.rs:1850
+msgid "Could Not Start"
+msgstr "Échec du lancement"
+
+#: apps/recomp-hub/src/main.rs:1867
+msgid "The game ended with exit code {code}. Its output is in {file}."
+msgstr "Le jeu s'est terminé avec le code de sortie {code}. Sa sortie se trouve dans {file}."
+
+#: apps/recomp-hub/src/main.rs:1900
+msgid "An update is being installed. Setup is available again when it is finished."
+msgstr "Une mise à jour est en cours d'installation. La configuration sera de nouveau disponible une fois terminée."
+
+#: apps/recomp-hub/src/main.rs:1920
+msgid "Recomp Hub will get {game} ready in a few short steps."
+msgstr "Recomp Hub va préparer {game} en quelques étapes rapides."
+
+#: apps/recomp-hub/src/main.rs:1923
+msgid "You need your own, legally obtained copy of the original game: nothing of the game is included or downloaded, and your files are never changed."
+msgstr "Il vous faut votre propre copie du jeu original, obtenue légalement : rien du jeu n'est inclus ni téléchargé, et vos fichiers ne sont jamais modifiés."
+
+#: apps/recomp-hub/src/main.rs:1929
+msgid "The game is then prepared once from your copy."
+msgstr "Le jeu est ensuite préparé une seule fois à partir de votre copie."
+
+#: apps/recomp-hub/src/main.rs:1937
+msgid "{label} ({number} of {count})"
+msgstr "{label} ({number} sur {count})"
+
+#: apps/recomp-hub/src/main.rs:1946
+msgid "Checked. Recognized: {name}."
+msgstr "Vérifié. Reconnu : {name}."
+
+#: apps/recomp-hub/src/main.rs:1947
+msgid "Checked."
+msgstr "Vérifié."
+
+#: apps/recomp-hub/src/main.rs:1953
+msgid "This file is missing or changed since it was checked. Choose it again."
+msgstr "Ce fichier est introuvable ou a changé depuis sa vérification. Choisissez-le à nouveau."
+
+#: apps/recomp-hub/src/main.rs:1969
+msgid "Already prepared. Choose Back and Start again only if the game has problems."
+msgstr "Déjà préparé. Choisissez « Retour » puis « Lancer » à nouveau seulement si le jeu pose problème."
+
+#: apps/recomp-hub/src/main.rs:1973
+msgid "Choose Start when you are ready. You can keep using your computer meanwhile."
+msgstr "Choisissez « Lancer » quand vous êtes prêt. Vous pouvez continuer à utiliser votre ordinateur pendant ce temps."
+
+#: apps/recomp-hub/src/main.rs:1982
+msgid "Keep my current settings"
+msgstr "Garder mes réglages actuels"
+
+#: apps/recomp-hub/src/main.rs:1983
+msgid "Change nothing now. Every option is also in the game's own settings menu."
+msgstr "Ne rien changer pour l'instant. Toutes les options se trouvent aussi dans le menu des paramètres du jeu."
+
+#: apps/recomp-hub/src/main.rs:2001
+msgid "Everything is set up and checked. Recomp Hub remembers your choices; use Setup & Repair in the launcher if anything changes."
+msgstr "Tout est configuré et vérifié. Recomp Hub retient vos choix ; utilisez « Configurer & réparer » dans le lanceur si quelque chose change."
+
+#: apps/recomp-hub/src/main.rs:2006
+msgid "The game is in {folder}: start Recomp Hub from there next time."
+msgstr "Le jeu est dans {folder} : lancez Recomp Hub depuis cet endroit la prochaine fois."
+
+#: apps/recomp-hub/src/main.rs:2008
+msgid "{game} is ready"
+msgstr "{game} est prêt"
+
+#: apps/recomp-hub/src/main.rs:2013
+msgid "Not finished yet"
+msgstr "Pas encore terminé"
+
+#: apps/recomp-hub/src/main.rs:2014
+msgid "One thing still needs attention: {problem}"
+msgstr "Un point demande encore votre attention : {problem}"
+
+#: apps/recomp-hub/src/main.rs:2066
+msgid "Choose a {extensions} file, or open the game's folder and choose \"Use this folder\"."
+msgstr "Choisissez un fichier {extensions}, ou ouvrez le dossier du jeu et choisissez « Utiliser ce dossier »."
+
+#: apps/recomp-hub/src/main.rs:2070
+#: apps/recomp-hub/src/mods_view.rs:548
+msgid "Choose a {extensions} file."
+msgstr "Choisissez un fichier {extensions}."
+
+#: apps/recomp-hub/src/main.rs:2071
+msgid "Open the folder and choose \"Use this folder\"."
+msgstr "Ouvrez le dossier et choisissez « Utiliser ce dossier »."
+
+#: apps/recomp-hub/src/main.rs:2091
+msgid "Choose the game's folder"
+msgstr "Choisir le dossier du jeu"
+
+#: apps/recomp-hub/src/main.rs:2092
+msgid "Open the folder of a game release that contains recomp-hub.toml or recomplauncher.json, then choose \"Use this folder\"."
+msgstr "Ouvrez le dossier d'une version du jeu qui contient recomp-hub.toml ou recomplauncher.json, puis choisissez « Utiliser ce dossier »."
+
+#: apps/recomp-hub/src/main.rs:2151
+msgid ""
+"{file} could not be used.\n"
+"\n"
+"{error}"
+msgstr ""
+"{file} est inutilisable.\n"
+"\n"
+"{error}"
+
+#: apps/recomp-hub/src/main.rs:2208
+msgid "Checking your files..."
+msgstr "Vérification de vos fichiers..."
+
+#: apps/recomp-hub/src/main.rs:2239
+msgid "You chose different files than before: prepare the game again in the next step if it does not start."
+msgstr "Vous avez choisi d'autres fichiers qu'avant : préparez à nouveau le jeu à l'étape suivante s'il ne se lance pas."
+
+#: apps/recomp-hub/src/main.rs:2248
+msgid "This was not accepted: {error}"
+msgstr "Refusé : {error}"
+
+#: apps/recomp-hub/src/main.rs:2294
+msgid "Step {n} of {count}: {label}. Done and unchanged, so it is skipped."
+msgstr "Étape {n} sur {count} : {label}. Déjà faite et inchangée, elle est donc ignorée."
+
+#: apps/recomp-hub/src/main.rs:2296
+msgid "Step {n} of {count}: {label}"
+msgstr "Étape {n} sur {count} : {label}"
+
+#: apps/recomp-hub/src/main.rs:2329
+msgid "Done. The game is prepared."
+msgstr "Terminé. Le jeu est prêt."
+
+#: apps/recomp-hub/src/main.rs:2344
+msgid "The game could not use this: {error}"
+msgstr "Le jeu n'a pas pu l'utiliser : {error}"
+
+#: apps/recomp-hub/src/main.rs:2353
+msgid "The game could not be prepared: {error}"
+msgstr "Impossible de préparer le jeu : {error}"
+
+#: apps/recomp-hub/src/main.rs:2357
+msgid "Version {version} is still kept: you can return to it under Updates."
+msgstr "La version {version} est toujours conservée : vous pouvez y revenir dans Mises à jour."
+
+#: apps/recomp-hub/src/main.rs:2398
+msgid "Close the game first: it would overwrite the change when it exits."
+msgstr "Fermez d'abord le jeu : il écraserait la modification en quittant."
+
+#: apps/recomp-hub/src/main.rs:2406
+msgid "The preset was not applied: {error}"
+msgstr "Le préréglage n'a pas été appliqué : {error}"
+
+#: apps/recomp-hub/src/main.rs:2421
+msgid "{preset} settings applied."
+msgstr "Préréglage {preset} appliqué."
+
+#: apps/recomp-hub/src/main.rs:2424
+msgid "Your earlier settings are kept in {file}."
+msgstr "Vos anciens paramètres sont conservés dans {file}."
+
+#: apps/recomp-hub/src/main.rs:2430
+msgid "The settings could not be written to {file}: {error}"
+msgstr "Impossible d'écrire les paramètres dans {file} : {error}"
+
+#: apps/recomp-hub/src/main.rs:2440
+#: apps/recomp-hub/src/main.rs:2502
+#: apps/recomp-hub/src/main.rs:3058
+#: apps/recomp-hub/src/mods_view.rs:139
+#: apps/recomp-hub/src/options_view.rs:416
+#: apps/recomp-hub/ui/app.slint:1092
+msgid "On"
+msgstr "Activé"
+
+#: apps/recomp-hub/src/main.rs:2440
+#: apps/recomp-hub/src/main.rs:2468
+#: apps/recomp-hub/src/main.rs:2502
+#: apps/recomp-hub/src/main.rs:3058
+#: apps/recomp-hub/src/mods_view.rs:139
+#: apps/recomp-hub/src/options_view.rs:417
+#: apps/recomp-hub/ui/app.slint:1092
+msgid "Off"
+msgstr "Désactivé"
+
+#: apps/recomp-hub/src/main.rs:2444
+msgid "Minimize Recomp Hub"
+msgstr "Réduire Recomp Hub"
+
+#: apps/recomp-hub/src/main.rs:2445
+msgid "Keep it open"
+msgstr "Le garder ouvert"
+
+#: apps/recomp-hub/src/main.rs:2446
+msgid "Close Recomp Hub"
+msgstr "Fermer Recomp Hub"
+
+#: apps/recomp-hub/src/main.rs:2457
+msgid "Automatic ({percent}%)"
+msgstr "Automatique ({percent} %)"
+
+#: apps/recomp-hub/src/main.rs:2459
+#: apps/recomp-hub/src/main.rs:2469
+msgid "{percent}%"
+msgstr "{percent} %"
+
+#: apps/recomp-hub/src/main.rs:2463
+#: apps/recomp-hub/src/ui_logic.rs:609
+msgid "System ({language})"
+msgstr "Système ({language})"
+
+#: apps/recomp-hub/src/main.rs:2473
+msgid "Sounds the game makes from your game files. It has not made them yet: they come with preparing the game."
+msgstr "Des sons que le jeu crée à partir de vos fichiers de jeu. Il ne les a pas encore créés : ils sont créés lors de la préparation du jeu."
+
+#: apps/recomp-hub/src/main.rs:2475
+msgid "Sounds the game makes from your game files. {n} of {total} is ready."
+msgid_plural "Sounds the game makes from your game files. {n} of {total} are ready."
+msgstr[0] "Des sons que le jeu crée à partir de vos fichiers de jeu. {n} sur {total} est prêt."
+msgstr[1] "Des sons que le jeu crée à partir de vos fichiers de jeu. {n} sur {total} sont prêts."
+
+#: apps/recomp-hub/src/main.rs:2495
+msgid "Game colors"
+msgstr "Couleurs du jeu"
+
+#: apps/recomp-hub/src/main.rs:2499
+#: apps/recomp-hub/src/main.rs:2533
+msgid "Theme's own"
+msgstr "Celle du thème"
+
+#: apps/recomp-hub/src/main.rs:2505
+msgid "none"
+msgstr "aucune"
+
+#: apps/recomp-hub/src/main.rs:2506
+msgid "made from your game files"
+msgstr "créée à partir de vos fichiers de jeu"
+
+#: apps/recomp-hub/src/main.rs:2507
+msgid "from the game's release"
+msgstr "issue de la version publiée du jeu"
+
+#: apps/recomp-hub/src/main.rs:2508
+msgid "your picture"
+msgstr "votre image"
+
+#: apps/recomp-hub/src/main.rs:2509
+#: apps/recomp-hub/src/main.rs:4479
+msgid "Recomp Hub"
+msgstr "Recomp Hub"
+
+#: apps/recomp-hub/src/main.rs:2512
+msgid "moving, made from your game files"
+msgstr "animée, créée à partir de vos fichiers de jeu"
+
+#: apps/recomp-hub/src/main.rs:2516
+msgid "Pictures of the game: from its release, or made by the game from your own game files. They stay on this PC. Background: {background}. Logo: {logo}."
+msgstr "Images du jeu : issues de sa version publiée, ou créées par le jeu à partir de vos propres fichiers de jeu. Elles restent sur ce PC. Arrière-plan : {background}. Logo : {logo}."
+
+#: apps/recomp-hub/src/main.rs:2524
+msgid "{n} theme choice or picture could not be used; Recomp Hub's log says why."
+msgid_plural "{n} theme choices or pictures could not be used; Recomp Hub's log says why."
+msgstr[0] "{n} choix de thème ou image n'a pas pu être utilisé ; le journal de Recomp Hub indique pourquoi."
+msgstr[1] "{n} choix de thème ou images n'ont pas pu être utilisés ; le journal de Recomp Hub indique pourquoi."
+
+#: apps/recomp-hub/src/main.rs:2626
+msgid "Choose a background picture"
+msgstr "Choisir une image d'arrière-plan"
+
+#: apps/recomp-hub/src/main.rs:2627
+msgid "Choose a .png or .jpg picture. It stays where it is: Recomp Hub only reads it."
+msgstr "Choisissez une image .png ou .jpg. Elle reste à sa place : Recomp Hub ne fait que la lire."
+
+#: apps/recomp-hub/src/main.rs:2648
+msgid "Interface size {size} (fitted to the window: make the window larger to see all of it)"
+msgstr "Taille de l'interface {size} (adaptée à la fenêtre : agrandissez la fenêtre pour tout voir)"
+
+#: apps/recomp-hub/src/main.rs:2650
+msgid "Interface size {size}"
+msgstr "Taille de l'interface {size}"
+
+#: apps/recomp-hub/src/main.rs:2660
+#: apps/recomp-hub/ui/app.slint:1170
+msgid "Language"
+msgstr "Langue"
+
+#: apps/recomp-hub/src/main.rs:2661
+msgid "The language of Recomp Hub. The game has its own language setting."
+msgstr "La langue de Recomp Hub. Le jeu a son propre réglage de langue."
+
+#. the folder buttons of Game Info (each opens that folder).
+#: apps/recomp-hub/src/main.rs:2851
+msgid "Game folder"
+msgstr "Dossier du jeu"
+
+#: apps/recomp-hub/src/main.rs:2853
+msgid "Game data"
+msgstr "Données du jeu"
+
+#: apps/recomp-hub/src/main.rs:2858
+msgid "Saves"
+msgstr "Sauvegardes"
+
+#: apps/recomp-hub/src/main.rs:2858
+msgid "Game logs"
+msgstr "Journaux du jeu"
+
+#: apps/recomp-hub/src/main.rs:2866
+msgid "Recomp Hub logs"
+msgstr "Journaux de Recomp Hub"
+
+#: apps/recomp-hub/src/main.rs:2879
+msgid "Problem: {problem}"
+msgstr "Problème : {problem}"
+
+#: apps/recomp-hub/src/main.rs:2880
+msgid "Setup required: {problem}"
+msgstr "Configuration requise : {problem}"
+
+#. these fill {features} in "This game has {features} in its own menus."
+#: apps/recomp-hub/src/main.rs:2887
+msgid "updates"
+msgstr "mises à jour"
+
+#: apps/recomp-hub/src/main.rs:2888
+msgid "mods"
+msgstr "mods"
+
+#: apps/recomp-hub/src/main.rs:2889
+msgid "online play"
+msgstr "jeu en ligne"
+
+#: apps/recomp-hub/src/main.rs:2890
+msgid "shader preparation"
+msgstr "préparation des shaders"
+
+#: apps/recomp-hub/src/main.rs:2896
+msgid "This game has {features} in its own menus. This version of Recomp Hub does not manage them yet."
+msgstr "Ce jeu propose dans ses propres menus : {features}. Cette version de Recomp Hub ne les gère pas encore."
+
+#: apps/recomp-hub/src/main.rs:2924
+msgid "{folder} does not exist yet. The game creates it when it needs it."
+msgstr "{folder} n'existe pas encore. Le jeu le crée quand il en a besoin."
+
+#: apps/recomp-hub/src/main.rs:2928
+msgid "Could not open {folder}: {error}"
+msgstr "Impossible d'ouvrir {folder} : {error}"
+
+#: apps/recomp-hub/src/main.rs:2938
+msgid "Opened in your web browser."
+msgstr "Ouvert dans votre navigateur web."
+
+#: apps/recomp-hub/src/main.rs:2939
+msgid "Could not open the browser: {error}"
+msgstr "Impossible d'ouvrir le navigateur : {error}"
+
+#: apps/recomp-hub/src/main.rs:3018
+msgid "Installed version: {version}"
+msgstr "Version installée : {version}"
+
+#: apps/recomp-hub/src/main.rs:3019
+msgid "Installed version: unknown (the game does not report it)."
+msgstr "Version installée : inconnue (le jeu ne l'indique pas)."
+
+#: apps/recomp-hub/src/main.rs:3020
+msgid "Installed version: asking the game..."
+msgstr "Version installée : demande au jeu..."
+
+#: apps/recomp-hub/src/main.rs:3021
+msgid "Installed version: shown when the game is closed."
+msgstr "Version installée : affichée quand le jeu est fermé."
+
+#: apps/recomp-hub/src/main.rs:3022
+msgid "Installed version: not known yet."
+msgstr "Version installée : pas encore connue."
+
+#: apps/recomp-hub/src/main.rs:3025
+msgid "Newest version for this system: {version}"
+msgstr "Dernière version pour ce système : {version}"
+
+#: apps/recomp-hub/src/main.rs:3026
+msgid "Found at the last check: {version}"
+msgstr "Trouvée lors de la dernière vérification : {version}"
+
+#. {when} is "just now" or "5 minutes ago" and similar.
+#: apps/recomp-hub/src/main.rs:3031
+msgid "Last checked {when}."
+msgstr "Dernière vérification : {when}."
+
+#: apps/recomp-hub/src/main.rs:3032
+msgid "Not checked yet."
+msgstr "Pas encore vérifié."
+
+#: apps/recomp-hub/src/main.rs:3048
+msgid "Install {version}"
+msgstr "Installer {version}"
+
+#: apps/recomp-hub/src/main.rs:3069
+msgid "Returning to the previous version..."
+msgstr "Retour à la version précédente..."
+
+#: apps/recomp-hub/src/main.rs:3086
+msgid "Version {version} is no longer shown on the home screen. You can still install it here."
+msgstr "La version {version} n'est plus proposée sur l'écran d'accueil. Vous pouvez toujours l'installer ici."
+
+#: apps/recomp-hub/src/main.rs:3105
+msgid "Choose Check for updates to look again."
+msgstr "Choisissez « Vérifier les mises à jour » pour chercher à nouveau."
+
+#: apps/recomp-hub/src/main.rs:3131
+#: apps/recomp-hub/src/main.rs:3520
+msgid "One moment: Recomp Hub is asking the game for its version."
+msgstr "Un instant : Recomp Hub demande sa version au jeu."
+
+#: apps/recomp-hub/src/main.rs:3139
+msgid "Close the game first: Recomp Hub asks the game for its version before checking."
+msgstr "Fermez d'abord le jeu : Recomp Hub lui demande sa version avant de vérifier."
+
+#: apps/recomp-hub/src/main.rs:3179
+msgid "You have the newest version."
+msgstr "Vous avez la dernière version."
+
+#: apps/recomp-hub/src/main.rs:3187
+msgid "Version {version} is available."
+msgstr "La version {version} est disponible."
+
+#: apps/recomp-hub/src/main.rs:3196
+msgid "No release has a file for this system yet."
+msgstr "Aucune version publiée ne propose encore de fichier pour ce système."
+
+#: apps/recomp-hub/src/main.rs:3200
+msgid "The check for updates failed: {error}"
+msgstr "La recherche de mises à jour a échoué : {error}"
+
+#: apps/recomp-hub/src/main.rs:3220
+#: apps/recomp-hub/src/main.rs:3336
+#: apps/recomp-hub/src/main.rs:3522
+#: apps/recomp-hub/src/mods_view.rs:130
+#: apps/recomp-hub/src/options_view.rs:105
+msgid "Wait for the repair step to finish."
+msgstr "Attendez la fin de l'étape de réparation."
+
+#: apps/recomp-hub/src/main.rs:3223
+#: apps/recomp-hub/src/main.rs:3339
+#: apps/recomp-hub/src/main.rs:3524
+#: apps/recomp-hub/src/main.rs:3790
+#: apps/recomp-hub/src/mods_view.rs:132
+#: apps/recomp-hub/src/options_view.rs:107
+msgid "Wait for the current mod change to finish."
+msgstr "Attendez la fin de la modification de mods en cours."
+
+#: apps/recomp-hub/src/main.rs:3226
+#: apps/recomp-hub/src/main.rs:3342
+#: apps/recomp-hub/src/main.rs:3526
+#: apps/recomp-hub/src/main.rs:3793
+msgid "Wait for the current component change to finish."
+msgstr "Attendez la fin de la modification de composant en cours."
+
+#: apps/recomp-hub/src/main.rs:3292
+msgid "Version {version} is installed. Its files were checked."
+msgstr "La version {version} est installée. Ses fichiers ont été vérifiés."
+
+#: apps/recomp-hub/src/main.rs:3294
+msgid "Updated to version {version}. The installed files were checked."
+msgstr "Mis à jour vers la version {version}. Les fichiers installés ont été vérifiés."
+
+#: apps/recomp-hub/src/main.rs:3305
+msgid "Update cancelled. Nothing was installed."
+msgstr "Mise à jour annulée. Rien n'a été installé."
+
+#: apps/recomp-hub/src/main.rs:3311
+msgid "The update failed: {error}"
+msgstr "La mise à jour a échoué : {error}"
+
+#: apps/recomp-hub/src/main.rs:3386
+msgid "The previous version could not be put back: {error}"
+msgstr "Impossible de rétablir la version précédente : {error}"
+
+#: apps/recomp-hub/src/main.rs:3401
+msgid "Version {version} has to be prepared again before playing ({steps}). Choose Set Up on the home screen. A step whose files did not really change is skipped."
+msgstr "La version {version} doit être préparée à nouveau avant de jouer ({steps}). Choisissez Configurer sur l'écran d'accueil. Une étape dont les fichiers n'ont pas vraiment changé est ignorée."
+
+#: apps/recomp-hub/src/main.rs:3410
+msgid "Prepare version {version} first (Set Up on the home screen), or return to version {backup}. Installing another update now would replace the kept copy of version {backup}, the last one that was prepared."
+msgstr "Préparez d'abord la version {version} (Configurer sur l'écran d'accueil), ou revenez à la version {backup}. Installer une autre mise à jour maintenant remplacerait la copie conservée de la version {backup}, la dernière qui a été préparée."
+
+#: apps/recomp-hub/src/main.rs:3446
+msgid "Downloading"
+msgstr "Téléchargement"
+
+#: apps/recomp-hub/src/main.rs:3450
+msgid "Checking the download..."
+msgstr "Vérification du téléchargement..."
+
+#: apps/recomp-hub/src/main.rs:3452
+msgid "Unpacking"
+msgstr "Décompression"
+
+#: apps/recomp-hub/src/main.rs:3452
+msgid "Unpacking: {done} of {total}"
+msgstr "Décompression : {done} sur {total}"
+
+#: apps/recomp-hub/src/main.rs:3457
+msgid "Putting back the previous version"
+msgstr "Rétablissement de la version précédente"
+
+#: apps/recomp-hub/src/main.rs:3458
+msgid "Putting back the previous version: {done} of {total}"
+msgstr "Rétablissement de la version précédente : {done} sur {total}"
+
+#: apps/recomp-hub/src/main.rs:3464
+msgid "Installing"
+msgstr "Installation"
+
+#: apps/recomp-hub/src/main.rs:3464
+msgid "Installing: {done} of {total}"
+msgstr "Installation : {done} sur {total}"
+
+#: apps/recomp-hub/src/main.rs:3468
+msgid "Checking the installed version..."
+msgstr "Vérification de la version installée..."
+
+#: apps/recomp-hub/src/main.rs:3474
+msgid "The game is running. Close it first."
+msgstr "Le jeu est en cours. Fermez-le d'abord."
+
+#: apps/recomp-hub/src/main.rs:3537
+msgid "Returned to version {version}."
+msgstr "Retour à la version {version} effectué."
+
+#: apps/recomp-hub/src/main.rs:3538
+msgid "The previous files were put back. The installed version now reads {version}."
+msgstr "Les fichiers précédents ont été rétablis. La version installée indique maintenant {version}."
+
+#: apps/recomp-hub/src/main.rs:3539
+msgid "The previous files were put back (version {version}, as recorded before the update)."
+msgstr "Les fichiers précédents ont été rétablis (version {version}, telle qu'enregistrée avant la mise à jour)."
+
+#: apps/recomp-hub/src/main.rs:3540
+msgid "The previous files were put back."
+msgstr "Les fichiers précédents ont été rétablis."
+
+#: apps/recomp-hub/src/main.rs:3547
+msgid "Return to the previous version"
+msgstr "Revenir à la version précédente"
+
+#: apps/recomp-hub/src/main.rs:3549
+msgid "Return to {version}"
+msgstr "Revenir à {version}"
+
+#: apps/recomp-hub/src/main.rs:3569
+msgid "just now"
+msgstr "à l'instant"
+
+#: apps/recomp-hub/src/main.rs:3570
+#: apps/recomp-hub/src/ui_harness.rs:1579
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "il y a {n} minute"
+msgstr[1] "il y a {n} minutes"
+
+#: apps/recomp-hub/src/main.rs:3571
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "il y a {n} heure"
+msgstr[1] "il y a {n} heures"
+
+#: apps/recomp-hub/src/main.rs:3572
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "il y a {n} jour"
+msgstr[1] "il y a {n} jours"
+
+#: apps/recomp-hub/src/main.rs:3601
+msgid "This release has no notes."
+msgstr "Cette version n'a pas de notes."
+
+#: apps/recomp-hub/src/main.rs:3604
+msgid "(The notes are longer; the rest is on the release page.)"
+msgstr "(Les notes sont plus longues ; la suite est sur la page de la version.)"
+
+#: apps/recomp-hub/src/main.rs:3688
+msgid "Checking the installation..."
+msgstr "Vérification de l'installation..."
+
+#: apps/recomp-hub/src/main.rs:3689
+msgid "The installation check did not run."
+msgstr "La vérification de l'installation n'a pas eu lieu."
+
+#: apps/recomp-hub/src/main.rs:3712
+msgid "{size} · {n} file"
+msgid_plural "{size} · {n} files"
+msgstr[0] "{size} · {n} fichier"
+msgstr[1] "{size} · {n} fichiers"
+
+#. the shader cache holds no files.
+#: apps/recomp-hub/src/main.rs:3715
+msgid "Empty"
+msgstr "Vide"
+
+#: apps/recomp-hub/src/main.rs:3726
+msgid "Starts the game once for troubleshooting. Settings changed for that run are put back when the game closes."
+msgstr "Lance le jeu une fois pour un dépannage. Les paramètres modifiés pour cette session sont rétablis à la fermeture du jeu."
+
+#: apps/recomp-hub/src/main.rs:3746
+msgid "Shader cache cleared ({size} freed). The game rebuilds shaders while you play; the first minutes may stutter."
+msgstr "Cache des shaders vidé ({size} libérés). Le jeu reconstruit les shaders pendant que vous jouez ; les premières minutes peuvent saccader."
+
+#: apps/recomp-hub/src/main.rs:3751
+msgid "The shader cache could not be cleared: {error}"
+msgstr "Impossible de vider le cache des shaders : {error}"
+
+#: apps/recomp-hub/src/main.rs:3755
+msgid "Cache cleared ({size} freed)."
+msgstr "Cache vidé ({size} libérés)."
+
+#: apps/recomp-hub/src/main.rs:3756
+msgid "The cache could not be cleared: {error}"
+msgstr "Impossible de vider le cache : {error}"
+
+#: apps/recomp-hub/src/main.rs:3760
+msgid "Game settings reset. Your old settings file was kept as {file}."
+msgstr "Paramètres du jeu réinitialisés. Votre ancien fichier de paramètres a été conservé sous le nom {file}."
+
+#: apps/recomp-hub/src/main.rs:3761
+msgid "The game settings could not be reset: {error}"
+msgstr "Impossible de réinitialiser les paramètres du jeu : {error}"
+
+#: apps/recomp-hub/src/main.rs:3765
+msgid "Your settings from before Recomp Hub are back. The file they replaced was renamed, not deleted."
+msgstr "Vos paramètres d'avant Recomp Hub sont rétablis. Le fichier qu'ils remplacent a été renommé, pas supprimé."
+
+#: apps/recomp-hub/src/main.rs:3766
+msgid "The settings could not be restored: {error}"
+msgstr "Impossible de rétablir les paramètres : {error}"
+
+#: apps/recomp-hub/src/main.rs:3783
+msgid "Close the game first: it uses these files while it runs."
+msgstr "Fermez d'abord le jeu : il utilise ces fichiers pendant qu'il tourne."
+
+#: apps/recomp-hub/src/main.rs:3895
+msgid "The diagnostics folder"
+msgstr "Le dossier de diagnostic"
+
+#: apps/recomp-hub/src/main.rs:3896
+msgid "Saved {file}. Attach it to your bug report; it is not sent anywhere."
+msgstr "{file} enregistré. Joignez-le à votre rapport de bug ; il n'est envoyé nulle part."
+
+#: apps/recomp-hub/src/main.rs:3900
+msgid "The report could not be saved: the file is missing after writing it."
+msgstr "Impossible d'enregistrer le rapport : le fichier est introuvable après l'écriture."
+
+#: apps/recomp-hub/src/main.rs:3904
+msgid "The report could not be saved: {error}"
+msgstr "Impossible d'enregistrer le rapport : {error}"
+
+#: apps/recomp-hub/src/main.rs:3917
+msgid "The mods could not be read: Recomp Hub hit an internal error. Details are in recomp-hub.log."
+msgstr "Impossible de lire les mods : Recomp Hub a rencontré une erreur interne. Les détails sont dans recomp-hub.log."
+
+#: apps/recomp-hub/src/main.rs:3921
+msgid "Recomp Hub hit an internal error during this change. The list shows what is on disk now; details are in recomp-hub.log."
+msgstr "Recomp Hub a rencontré une erreur interne pendant cette modification. La liste montre ce qui est sur le disque maintenant ; les détails sont dans recomp-hub.log."
+
+#: apps/recomp-hub/src/main.rs:4074
+msgid "{name} was not added. Nothing was changed."
+msgstr "{name} n'a pas été ajouté. Rien n'a été modifié."
+
+#: apps/recomp-hub/src/main.rs:4100
+msgid "Add to {kind}"
+msgstr "Ajouter dans {kind}"
+
+#: apps/recomp-hub/src/main.rs:4208
+msgid "One moment: Recomp Hub is reading the mods again from disk."
+msgstr "Un instant : Recomp Hub relit les mods sur le disque."
+
+#: apps/recomp-hub/src/main.rs:4220
+msgid "{name} was not added: a mod with that name is already there. Add it again from Mods to choose Replace or Cancel."
+msgstr "{name} n'a pas été ajouté : un mod de ce nom est déjà présent. Ajoutez-le à nouveau depuis « Mods » pour choisir « Remplacer » ou « Annuler »."
+
+#: apps/recomp-hub/src/main.rs:4296
+msgid "{name} is now on. The game uses this at its next start."
+msgstr "{name} est maintenant activé. Le jeu en tiendra compte à son prochain lancement."
+
+#: apps/recomp-hub/src/main.rs:4298
+msgid "{name} is now off. The game uses this at its next start."
+msgstr "{name} est maintenant désactivé. Le jeu en tiendra compte à son prochain lancement."
+
+#. {kind} is a kind of mod named by the game (from its manifest); {key} is the name of a line in the game's settings file.
+#: apps/recomp-hub/src/main.rs:4311
+msgid "{kind}: all on now ({key} in the game's settings)."
+msgstr "{kind} : tous activés ({key} dans les paramètres du jeu)."
+
+#: apps/recomp-hub/src/main.rs:4313
+msgid "{kind}: all off now ({key} in the game's settings)."
+msgstr "{kind} : tous désactivés ({key} dans les paramètres du jeu)."
+
+#: apps/recomp-hub/src/main.rs:4320
+msgid "{name} was moved to Removed mods. You can put it back from there."
+msgstr "{name} a été déplacé dans « Mods retirés ». Vous pouvez le remettre depuis cet endroit."
+
+#: apps/recomp-hub/src/main.rs:4326
+msgid "Kept one copy of {name}. The other copy is in Removed mods."
+msgstr "Une copie de {name} a été gardée. L'autre copie est dans « Mods retirés »."
+
+#: apps/recomp-hub/src/main.rs:4333
+msgid "{name} is back and on. The game uses it at its next start."
+msgstr "{name} est remis et activé. Le jeu l'utilisera à son prochain lancement."
+
+#: apps/recomp-hub/src/main.rs:4335
+msgid "{name} is back and off. The game uses it at its next start."
+msgstr "{name} est remis et désactivé. Le jeu en tiendra compte à son prochain lancement."
+
+#: apps/recomp-hub/src/main.rs:4344
+msgid "{name} was deleted for good."
+msgstr "{name} a été supprimé définitivement."
+
+#: apps/recomp-hub/src/main.rs:4367
+msgid "The mod change was not made: {error}"
+msgstr "La modification du mod n'a pas été faite : {error}"
+
+#: apps/recomp-hub/src/main.rs:4373
+msgid "Checking and copying {file}... A large mod can take a while."
+msgstr "Vérification et copie de {file}... Un gros mod peut prendre un moment."
+
+#: apps/recomp-hub/src/main.rs:4377
+msgid "Switching {name} on..."
+msgstr "Activation de {name}..."
+
+#: apps/recomp-hub/src/main.rs:4378
+msgid "Switching {name} off..."
+msgstr "Désactivation de {name}..."
+
+#: apps/recomp-hub/src/main.rs:4379
+msgid "Changing the game's setting..."
+msgstr "Modification du paramètre du jeu..."
+
+#: apps/recomp-hub/src/main.rs:4380
+msgid "Moving {name} to Removed mods..."
+msgstr "Déplacement de {name} dans « Mods retirés »..."
+
+#: apps/recomp-hub/src/main.rs:4381
+msgid "Keeping one copy of {name}..."
+msgstr "Conservation d'une copie de {name}..."
+
+#: apps/recomp-hub/src/main.rs:4382
+msgid "Putting {name} back..."
+msgstr "Remise en place de {name}..."
+
+#: apps/recomp-hub/src/main.rs:4383
+msgid "Deleting {name}..."
+msgstr "Suppression de {name}..."
+
+#: apps/recomp-hub/src/main.rs:4384
+msgid "Working..."
+msgstr "En cours..."
+
+#: apps/recomp-hub/src/main.rs:4392
+msgid "{name} was added and is on. The game uses it at its next start."
+msgstr "{name} a été ajouté et activé. Le jeu l'utilisera à son prochain lancement."
+
+#: apps/recomp-hub/src/main.rs:4394
+msgid "{name} was added and is off. The game uses it at its next start."
+msgstr "{name} a été ajouté et désactivé. Le jeu en tiendra compte à son prochain lancement."
+
+#: apps/recomp-hub/src/main.rs:4398
+msgid "The one it replaced is in Removed mods."
+msgstr "Celui qu'il remplace est dans « Mods retirés »."
+
+#. {warning} is a detail from the mod check, in English.
+#: apps/recomp-hub/src/main.rs:4403
+msgid "Note: {warning}"
+msgstr "Remarque : {warning}"
+
+#: apps/recomp-hub/src/main.rs:4418
+msgid "The installation check did not finish."
+msgstr "La vérification de l'installation ne s'est pas terminée."
+
+#: apps/recomp-hub/src/main.rs:4421
+msgid "The check is fine."
+msgid_plural "All {n} checks are fine."
+msgstr[0] "{n} vérification réussie."
+msgstr[1] "Les {n} vérifications sont réussies."
+
+#: apps/recomp-hub/src/main.rs:4422
+msgid "{n} warning found. Everything else is fine."
+msgid_plural "{n} warnings found. Everything else is fine."
+msgstr[0] "{n} avertissement trouvé. Tout le reste est en ordre."
+msgstr[1] "{n} avertissements trouvés. Tout le reste est en ordre."
+
+#: apps/recomp-hub/src/main.rs:4423
+msgid "{n} problem found."
+msgid_plural "{n} problems found."
+msgstr[0] "{n} problème trouvé."
+msgstr[1] "{n} problèmes trouvés."
+
+#. {problems} is "1 problem" or "2 problems"; {warnings} likewise.
+#: apps/recomp-hub/src/main.rs:4426
+msgid "{n} problem"
+msgid_plural "{n} problems"
+msgstr[0] "{n} problème"
+msgstr[1] "{n} problèmes"
+
+#: apps/recomp-hub/src/main.rs:4427
+msgid "{n} warning"
+msgid_plural "{n} warnings"
+msgstr[0] "{n} avertissement"
+msgstr[1] "{n} avertissements"
+
+#: apps/recomp-hub/src/main.rs:4428
+msgid "{problems} and {warnings} found."
+msgstr "{problems} et {warnings} trouvés."
+
+#. {file} is the path of the game's settings file.
+#: apps/recomp-hub/src/main.rs:4451
+msgid "{file} is not a text settings file"
+msgstr "{file} n'est pas un fichier de paramètres au format texte"
+
+#. {name} is a mod or the name of a line in the game's settings file.
+#: apps/recomp-hub/src/main.rs:4457
+msgid "{name} is still on"
+msgstr "{name} est toujours activé"
+
+#: apps/recomp-hub/src/main.rs:4457
+msgid "{name} is still off"
+msgstr "{name} est toujours désactivé"
+
+#: apps/recomp-hub/src/main.rs:4465
+msgid "A preset sets a few options in the game's own settings file ({file}). Fine-tune them later in the game's settings menu; the game and Recomp Hub share that file."
+msgstr "Un préréglage modifie quelques options dans le fichier de paramètres du jeu ({file}). Affinez-les ensuite dans le menu des paramètres du jeu ; le jeu et Recomp Hub partagent ce fichier."
+
+#: apps/recomp-hub/src/main.rs:4480
+msgid "Night"
+msgstr "Nuit"
+
+#: apps/recomp-hub/src/main.rs:4481
+msgid "Ember"
+msgstr "Braise"
+
+#: apps/recomp-hub/src/main.rs:4482
+msgid "Forest"
+msgstr "Forêt"
+
+#: apps/recomp-hub/src/main.rs:4483
+msgid "Violet"
+msgstr "Violet"
+
+#: apps/recomp-hub/src/main.rs:4484
+msgid "Paper (light)"
+msgstr "Papier (clair)"
+
+#: apps/recomp-hub/src/main.rs:4492
+msgid "Gold"
+msgstr "Or"
+
+#: apps/recomp-hub/src/main.rs:4493
+msgid "Coral"
+msgstr "Corail"
+
+#: apps/recomp-hub/src/main.rs:4494
+msgid "Rose"
+msgstr "Rose"
+
+#: apps/recomp-hub/src/main.rs:4495
+msgid "Lilac"
+msgstr "Lilas"
+
+#: apps/recomp-hub/src/main.rs:4496
+msgid "Sky"
+msgstr "Ciel"
+
+#: apps/recomp-hub/src/main.rs:4497
+msgid "Teal"
+msgstr "Bleu canard"
+
+#: apps/recomp-hub/src/main.rs:4498
+msgid "Mint"
+msgstr "Menthe"
+
+#: apps/recomp-hub/src/main.rs:4507
+msgid "This picture cannot be used: the file was not found."
+msgstr "Impossible d'utiliser cette image : le fichier est introuvable."
+
+#: apps/recomp-hub/src/main.rs:4508
+msgid "This picture cannot be used: it is larger than {mb} MB."
+msgstr "Impossible d'utiliser cette image : elle dépasse {mb} Mo."
+
+#: apps/recomp-hub/src/main.rs:4509
+msgid "This picture cannot be used: it cannot be read."
+msgstr "Impossible d'utiliser cette image : elle ne peut pas être lue."
+
+#: apps/recomp-hub/src/main.rs:4510
+msgid "This picture cannot be used: it is not a PNG or JPEG picture, or it is damaged."
+msgstr "Impossible d'utiliser cette image : ce n'est pas une image PNG ou JPEG, ou elle est endommagée."
+
+#: apps/recomp-hub/src/main.rs:4511
+msgid "This picture cannot be used: it is {width}x{height} pixels, and at most {max} on each side are allowed."
+msgstr "Impossible d'utiliser cette image : elle fait {width}x{height} pixels, et {max} au maximum sont autorisés de chaque côté."
+
+#: apps/recomp-hub/src/mods_view.rs:126
+msgid "The game is running. Close it to change mods: while it runs, it owns its mod settings."
+msgstr "Le jeu est en cours. Fermez-le pour modifier les mods : tant qu'il tourne, il gère lui-même ses paramètres de mods."
+
+#: apps/recomp-hub/src/mods_view.rs:128
+msgid "An update is being installed. Mods can be changed again when it is finished."
+msgstr "Une mise à jour est en cours d'installation. Les mods seront de nouveau modifiables une fois terminée."
+
+#. what a mod is made of (a folder, a zip file or a single file).
+#: apps/recomp-hub/src/mods_view.rs:145
+msgid "Folder"
+msgstr "Dossier"
+
+#: apps/recomp-hub/src/mods_view.rs:146
+msgid "Zip file"
+msgstr "Fichier zip"
+
+#: apps/recomp-hub/src/mods_view.rs:147
+msgid "File"
+msgstr "Fichier"
+
+#. a file system link (symbolic link or junction) in the mods folder.
+#: apps/recomp-hub/src/mods_view.rs:155
+msgid "Link"
+msgstr "Lien"
+
+#: apps/recomp-hub/src/mods_view.rs:160
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} fichier"
+msgstr[1] "{n} fichiers"
+
+#: apps/recomp-hub/src/mods_view.rs:162
+msgid "at least {n} file"
+msgid_plural "at least {n} files"
+msgstr[0] "au moins {n} fichier"
+msgstr[1] "au moins {n} fichiers"
+
+#: apps/recomp-hub/src/mods_view.rs:165
+msgid "at least {size}"
+msgstr "au moins {size}"
+
+#: apps/recomp-hub/src/mods_view.rs:167
+msgid "off: kept aside by Recomp Hub"
+msgstr "désactivé : mis de côté par Recomp Hub"
+
+#: apps/recomp-hub/src/mods_view.rs:175
+msgid "{n} file also in {other}: this mod's version is used."
+msgid_plural "{n} files also in {other}: this mod's version is used."
+msgstr[0] "{n} fichier aussi dans {other} : la version de ce mod est utilisée."
+msgstr[1] "{n} fichiers aussi dans {other} : la version de ce mod est utilisée."
+
+#: apps/recomp-hub/src/mods_view.rs:177
+msgid "{n} file also in {other}: the version from {other} is used."
+msgid_plural "{n} files also in {other}: the version from {other} is used."
+msgstr[0] "{n} fichier aussi dans {other} : la version de {other} est utilisée."
+msgstr[1] "{n} fichiers aussi dans {other} : la version de {other} est utilisée."
+
+#: apps/recomp-hub/src/mods_view.rs:204
+msgid "Skipped: this is a link. Recomp Hub never follows or changes links."
+msgstr "Ignoré : c'est un lien. Recomp Hub ne suit ni ne modifie jamais les liens."
+
+#: apps/recomp-hub/src/mods_view.rs:208
+msgid "This name is in two places: in the game's folder and kept aside as off. Keep one copy; the other is moved to Removed mods."
+msgstr "Ce nom existe à deux endroits : dans le dossier du jeu et mis de côté comme désactivé. Gardez une copie ; l'autre est déplacée dans « Mods retirés »."
+
+#: apps/recomp-hub/src/mods_view.rs:214
+msgid "The game did not install it at its last start: {reason}"
+msgstr "Le jeu ne l'a pas installé à son dernier lancement : {reason}"
+
+#: apps/recomp-hub/src/mods_view.rs:218
+msgid "Recomp Hub cannot change this one: {reason}. Rename it in its folder (Open folder) to switch, remove or keep it here."
+msgstr "Recomp Hub ne peut pas modifier celui-ci : {reason}. Renommez-le dans son dossier (« Ouvrir le dossier ») pour pouvoir l'activer, le retirer ou le garder ici."
+
+#: apps/recomp-hub/src/mods_view.rs:231
+msgid "Files are also shared with {n} more mod."
+msgid_plural "Files are also shared with {n} more mods."
+msgstr[0] "Des fichiers sont aussi partagés avec {n} autre mod."
+msgstr[1] "Des fichiers sont aussi partagés avec {n} autres mods."
+
+#: apps/recomp-hub/src/mods_view.rs:237
+msgid "Files it shares with other mods: checked by the game when it starts."
+msgstr "Fichiers partagés avec d'autres mods : vérifiés par le jeu à son lancement."
+
+#: apps/recomp-hub/src/mods_view.rs:242
+msgid "Parts of this mod are switched in the game's own mod menu ({n} setting there)."
+msgid_plural "Parts of this mod are switched in the game's own mod menu ({n} settings there)."
+msgstr[0] "Certaines parties de ce mod s'activent dans le menu des mods du jeu ({n} paramètre)."
+msgstr[1] "Certaines parties de ce mod s'activent dans le menu des mods du jeu ({n} paramètres)."
+
+#. {lines} are the game's own log lines (not translated).
+#: apps/recomp-hub/src/mods_view.rs:251
+msgid "Last start: {lines}"
+msgstr "Dernier lancement : {lines}"
+
+#: apps/recomp-hub/src/mods_view.rs:278
+#: apps/recomp-hub/src/mods_view.rs:498
+#: apps/recomp-hub/ui/app.slint:1638
+msgid "Remove"
+msgstr "Retirer"
+
+#: apps/recomp-hub/src/mods_view.rs:284
+#: apps/recomp-hub/src/mods_view.rs:506
+msgid "Keep this one"
+msgstr "Garder celui-ci"
+
+#: apps/recomp-hub/src/mods_view.rs:290
+msgid "loaded whenever the game starts"
+msgstr "chargé à chaque lancement du jeu"
+
+#: apps/recomp-hub/src/mods_view.rs:305
+msgid "The switch for all of these could not be read: {error}"
+msgstr "Impossible de lire le réglage commun à tous ces mods : {error}"
+
+#: apps/recomp-hub/src/mods_view.rs:310
+msgid "Use these mods"
+msgstr "Utiliser ces mods"
+
+#: apps/recomp-hub/src/mods_view.rs:312
+msgid "Turns all of them on or off in the game's settings ({key}, not set: the game's default). Each mod keeps its own setting."
+msgstr "Les active ou désactive tous dans les paramètres du jeu ({key}, non défini : valeur par défaut du jeu). Chaque mod garde son propre réglage."
+
+#: apps/recomp-hub/src/mods_view.rs:317
+msgid "Turns all of them on or off in the game's settings ({key}). Each mod keeps its own setting."
+msgstr "Les active ou désactive tous dans les paramètres du jeu ({key}). Chaque mod garde son propre réglage."
+
+#: apps/recomp-hub/src/mods_view.rs:323
+msgid "Safe Mode set this for its last run. Your own choice comes back when Recomp Hub puts the settings back; change it after that."
+msgstr "Le Mode sans échec a défini ceci pour sa dernière session. Votre choix revient quand Recomp Hub rétablit les paramètres ; modifiez-le ensuite."
+
+#: apps/recomp-hub/src/mods_view.rs:330
+msgid "Off: the game loads none of these mods."
+msgstr "Désactivé : le jeu ne charge aucun de ces mods."
+
+#. {ago} is a time such as "2 days ago" or "just now".
+#: apps/recomp-hub/src/mods_view.rs:359
+msgid "removed {ago}"
+msgstr "retiré {ago}"
+
+#: apps/recomp-hub/src/mods_view.rs:361
+msgid "Details unknown: its removed.json is missing or damaged."
+msgstr "Détails inconnus : son fichier removed.json est absent ou endommagé."
+
+#: apps/recomp-hub/src/mods_view.rs:370
+msgid "Put back"
+msgstr "Remettre"
+
+#: apps/recomp-hub/src/mods_view.rs:372
+#: apps/recomp-hub/src/mods_view.rs:511
+msgid "Delete for good"
+msgstr "Supprimer définitivement"
+
+#. "folders", ".zip files" and "{extensions} files" fill {what} in "Accepts {what}."
+#: apps/recomp-hub/src/mods_view.rs:381
+msgid "folders"
+msgstr "dossiers"
+
+#: apps/recomp-hub/src/mods_view.rs:384
+msgid ".zip files"
+msgstr "fichiers .zip"
+
+#: apps/recomp-hub/src/mods_view.rs:387
+msgid "{extensions} files"
+msgstr "fichiers {extensions}"
+
+#: apps/recomp-hub/src/mods_view.rs:391
+#: apps/recomp-hub/src/mods_view.rs:392
+msgid "Accepts {what}."
+msgstr "Accepte : {what}."
+
+#: apps/recomp-hub/src/mods_view.rs:420
+msgid "Add mod"
+msgstr "Ajouter un mod"
+
+#: apps/recomp-hub/src/mods_view.rs:421
+msgid "Open folder"
+msgstr "Ouvrir le dossier"
+
+#: apps/recomp-hub/src/mods_view.rs:430
+msgid "No mods here yet. Choose Add mod to add one you already have."
+msgstr "Aucun mod pour l'instant. Choisissez « Ajouter un mod » pour en ajouter un que vous avez déjà."
+
+#: apps/recomp-hub/src/mods_view.rs:436
+msgid "Files shared between mods could not be checked: {error}"
+msgstr "Impossible de vérifier les fichiers partagés entre mods : {error}"
+
+#: apps/recomp-hub/src/mods_view.rs:445
+msgid "Removed: {kind}"
+msgstr "Retirés : {kind}"
+
+#: apps/recomp-hub/src/mods_view.rs:446
+msgid "Kept in Recomp Hub's own folder until you delete them for good."
+msgstr "Conservés dans le dossier de Recomp Hub jusqu'à leur suppression définitive."
+
+#: apps/recomp-hub/src/mods_view.rs:457
+msgid "Removed mods of kinds this game no longer has"
+msgstr "Mods retirés de types que ce jeu n'a plus"
+
+#: apps/recomp-hub/src/mods_view.rs:458
+msgid "They cannot be put back; they are kept until you delete them for good."
+msgstr "Ils ne peuvent pas être remis ; ils sont conservés jusqu'à leur suppression définitive."
+
+#: apps/recomp-hub/src/mods_view.rs:489
+msgid "Remove {name}?"
+msgstr "Retirer {name} ?"
+
+#: apps/recomp-hub/src/mods_view.rs:491
+msgid "The one in the game's folder is moved to Removed mods in Recomp Hub's own folder, not deleted. You can put it back later."
+msgstr "Celui du dossier du jeu est déplacé dans « Mods retirés », dans le dossier de Recomp Hub, sans être supprimé. Vous pourrez le remettre plus tard."
+
+#: apps/recomp-hub/src/mods_view.rs:494
+msgid "The one kept aside as off is moved to Removed mods in Recomp Hub's own folder, not deleted. You can put it back later."
+msgstr "Celui mis de côté comme désactivé est déplacé dans « Mods retirés », dans le dossier de Recomp Hub, sans être supprimé. Vous pourrez le remettre plus tard."
+
+#: apps/recomp-hub/src/mods_view.rs:501
+msgid "Keep this copy of {name}?"
+msgstr "Garder cette copie de {name} ?"
+
+#: apps/recomp-hub/src/mods_view.rs:503
+msgid "The copy in the game's folder stays. The other copy is moved to Removed mods, not deleted."
+msgstr "La copie du dossier du jeu reste. L'autre copie est déplacée dans « Mods retirés », sans être supprimée."
+
+#: apps/recomp-hub/src/mods_view.rs:504
+msgid "The copy kept aside as off stays. The other copy is moved to Removed mods, not deleted."
+msgstr "La copie mise de côté comme désactivée reste. L'autre copie est déplacée dans « Mods retirés », sans être supprimée."
+
+#: apps/recomp-hub/src/mods_view.rs:509
+msgid "Delete {name} for good?"
+msgstr "Supprimer {name} définitivement ?"
+
+#: apps/recomp-hub/src/mods_view.rs:510
+msgid "{name} is deleted from your computer. This cannot be undone."
+msgstr "{name} sera supprimé de votre ordinateur. Cette action est irréversible."
+
+#: apps/recomp-hub/src/mods_view.rs:520
+msgid "Replace {name}?"
+msgstr "Remplacer {name} ?"
+
+#: apps/recomp-hub/src/mods_view.rs:521
+msgid "A mod called {name} is already there. The one there now is moved to Removed mods, where you can put it back. Its on/off setting stays as it was."
+msgstr "Un mod nommé {name} est déjà présent. Celui-ci sera déplacé dans « Mods retirés », d'où vous pourrez le remettre. Son état activé/désactivé ne change pas."
+
+#: apps/recomp-hub/src/mods_view.rs:525
+msgid "Replace"
+msgstr "Remplacer"
+
+#. "Use this folder" is the file browser's button of that name.
+#: apps/recomp-hub/src/mods_view.rs:547
+msgid "Choose a {extensions} file, or open the mod's folder and choose \"Use this folder\"."
+msgstr "Choisissez un fichier {extensions}, ou ouvrez le dossier du mod et choisissez « Utiliser ce dossier »."
+
+#: apps/recomp-hub/src/mods_view.rs:549
+msgid "Open the mod's folder and choose \"Use this folder\"."
+msgstr "Ouvrez le dossier du mod et choisissez « Utiliser ce dossier »."
+
+#: apps/recomp-hub/src/mods_view.rs:551
+msgid "Recomp Hub checks it and copies it; the original stays where it is."
+msgstr "Recomp Hub le vérifie et le copie ; l'original reste à sa place."
+
+#: apps/recomp-hub/src/mods_view.rs:560
+msgid "No game log was found yet. After the game's next start, this shows what it loaded."
+msgstr "Aucun journal du jeu trouvé pour l'instant. Après le prochain lancement du jeu, vous verrez ici ce qu'il a chargé."
+
+#. {ago} is a time such as "2 days ago" or "just now".
+#: apps/recomp-hub/src/mods_view.rs:565
+msgid "From {file}, written {ago}."
+msgstr "Tiré de {file}, écrit {ago}."
+
+#: apps/recomp-hub/src/mods_view.rs:566
+msgid "From {file}."
+msgstr "Tiré de {file}."
+
+#: apps/recomp-hub/src/mods_view.rs:570
+msgid "It has no lines about mods."
+msgstr "Il ne contient aucune ligne sur les mods."
+
+#: apps/recomp-hub/src/mods_view.rs:574
+msgid "Changes made here since then apply at the next start."
+msgstr "Les changements faits ici depuis s'appliqueront au prochain lancement."
+
+#: apps/recomp-hub/src/options_screens.rs:25
+msgid "Recomp Hub hit an internal error. Details are in recomp-hub.log."
+msgstr "Recomp Hub a rencontré une erreur interne. Les détails sont dans recomp-hub.log."
+
+#: apps/recomp-hub/src/options_screens.rs:145
+msgid "The multiplayer settings could not be read: {error}"
+msgstr "Impossible de lire les paramètres multijoueur : {error}"
+
+#: apps/recomp-hub/src/options_screens.rs:188
+msgid "Game Settings"
+msgstr "Paramètres du jeu"
+
+#: apps/recomp-hub/src/options_screens.rs:305
+#: apps/recomp-hub/src/options_screens.rs:593
+#: apps/recomp-hub/src/options_view.rs:588
+msgid "How players connect"
+msgstr "Mode de connexion"
+
+#: apps/recomp-hub/src/options_screens.rs:306
+msgid "How players find each other. Recomp Hub only writes your choice into the game's settings: it opens no ports and sends nothing."
+msgstr "Comment les joueurs se trouvent. Recomp Hub écrit seulement votre choix dans les paramètres du jeu : il n'ouvre aucun port et n'envoie rien."
+
+#: apps/recomp-hub/src/options_screens.rs:316
+#: apps/recomp-hub/src/options_screens.rs:594
+#: apps/recomp-hub/src/options_view.rs:607
+msgid "This PC's address"
+msgstr "Adresse de ce PC"
+
+#: apps/recomp-hub/src/options_screens.rs:317
+msgid "The game uses this address for LAN or VPN play. Automatic is right for most players."
+msgstr "Le jeu utilise cette adresse pour jouer en LAN ou via un VPN. « Automatique » convient à la plupart des joueurs."
+
+#: apps/recomp-hub/src/options_screens.rs:363
+#: apps/recomp-hub/src/options_view.rs:622
+msgid "Online name"
+msgstr "Pseudo en ligne"
+
+#: apps/recomp-hub/src/options_screens.rs:363
+msgid "The name other players see."
+msgstr "Le nom que voient les autres joueurs."
+
+#: apps/recomp-hub/src/options_screens.rs:435
+msgid "Every setting of this page that has a default already has it. Nothing to change."
+msgstr "Tous les paramètres de cette page ayant une valeur par défaut l'ont déjà. Rien à changer."
+
+#: apps/recomp-hub/src/options_screens.rs:436
+msgid "The settings could not be read: {error}"
+msgstr "Impossible de lire les paramètres : {error}"
+
+#: apps/recomp-hub/src/options_screens.rs:454
+msgid "Reset {page} to defaults?"
+msgstr "Rétablir les valeurs par défaut de {page} ?"
+
+#: apps/recomp-hub/src/options_screens.rs:456
+msgid "Reset"
+msgstr "Réinitialiser"
+
+#: apps/recomp-hub/src/options_screens.rs:476
+msgid "The game's settings changed since this list was shown. Check the new list."
+msgstr "Les paramètres du jeu ont changé depuis l'affichage de cette liste. Vérifiez la nouvelle liste."
+
+#: apps/recomp-hub/src/options_screens.rs:517
+msgid "The setting could not be changed: {error}"
+msgstr "Impossible de modifier le paramètre : {error}"
+
+#: apps/recomp-hub/src/options_screens.rs:595
+msgid "Your online name"
+msgstr "Votre pseudo en ligne"
+
+#: apps/recomp-hub/src/options_screens.rs:598
+msgid "The setting"
+msgstr "Le paramètre"
+
+#: apps/recomp-hub/src/options_view.rs:30
+msgid "Applies at the next start."
+msgstr "S'applique au prochain lancement."
+
+#: apps/recomp-hub/src/options_view.rs:101
+msgid "The game is running. Close it to change these settings: it rewrites its settings file when it exits."
+msgstr "Le jeu est en cours. Fermez-le pour modifier ces paramètres : il réécrit son fichier de paramètres en quittant."
+
+#: apps/recomp-hub/src/options_view.rs:103
+msgid "An update is being installed. Settings can be changed again when it is finished."
+msgstr "Une mise à jour est en cours d'installation. Les paramètres seront de nouveau modifiables une fois terminée."
+
+#. a key that the game's settings file does not contain (lower case: it is shown inside "Custom (...)").
+#: apps/recomp-hub/src/options_view.rs:141
+msgid "not set"
+msgstr "non défini"
+
+#: apps/recomp-hub/src/options_view.rs:149
+msgid "{key} not set"
+msgstr "{key} non défini"
+
+#: apps/recomp-hub/src/options_view.rs:172
+msgid "{value} (default)"
+msgstr "{value} (par défaut)"
+
+#: apps/recomp-hub/src/options_view.rs:173
+#: apps/recomp-hub/src/options_view.rs:419
+#: apps/recomp-hub/src/options_view.rs:498
+msgid "Custom ({values})"
+msgstr "Personnalisé ({values})"
+
+#: apps/recomp-hub/src/options_view.rs:174
+msgid "(empty)"
+msgstr "(vide)"
+
+#: apps/recomp-hub/src/options_view.rs:176
+#: apps/recomp-hub/src/options_view.rs:418
+#: apps/recomp-hub/src/options_view.rs:497
+msgid "Not set"
+msgstr "Non défini"
+
+#: apps/recomp-hub/src/options_view.rs:177
+#: apps/recomp-hub/src/options_view.rs:420
+#: apps/recomp-hub/src/options_view.rs:499
+msgid "Cannot be read safely"
+msgstr "Lecture sûre impossible"
+
+#: apps/recomp-hub/src/options_view.rs:197
+msgid "Cannot be read safely: {reason}. Recomp Hub leaves it as it is; the game's own menu can still change it."
+msgstr "Lecture sûre impossible : {reason}. Recomp Hub n'y touche pas ; le menu du jeu peut toujours le modifier."
+
+#: apps/recomp-hub/src/options_view.rs:203
+msgid "Safe Mode's record of your own settings cannot be read, so Recomp Hub changes nothing here. The value shown is what the settings file holds now."
+msgstr "La sauvegarde de vos paramètres faite par le Mode sans échec est illisible, donc Recomp Hub ne change rien ici. La valeur affichée est celle du fichier de paramètres actuel."
+
+#: apps/recomp-hub/src/options_view.rs:209
+msgid "Held by Safe Mode: this is your own setting, which is put back when that game run ends. It can be changed after that."
+msgstr "Retenu par le Mode sans échec : c'est votre propre réglage, rétabli à la fin de cette session de jeu. Vous pourrez le modifier ensuite."
+
+#: apps/recomp-hub/src/options_view.rs:222
+msgid "Used only while {row} is {choice}. Its value stays as it is."
+msgstr "Utilisé seulement quand {row} est sur {choice}. Sa valeur reste telle quelle."
+
+#: apps/recomp-hub/src/options_view.rs:223
+msgid "Used only while {row} is one of: {choices}. Its value stays as it is."
+msgstr "Utilisé seulement quand {row} est sur l'un de ces choix : {choices}. Sa valeur reste telle quelle."
+
+#: apps/recomp-hub/src/options_view.rs:238
+msgid "Graphics preset"
+msgstr "Préréglage graphique"
+
+#: apps/recomp-hub/src/options_view.rs:239
+msgid "Custom"
+msgstr "Personnalisé"
+
+#: apps/recomp-hub/src/options_view.rs:240
+msgid "Sets several of these options at once."
+msgstr "Règle plusieurs de ces options à la fois."
+
+#: apps/recomp-hub/src/options_view.rs:266
+msgid "Changes apply at the next start of the game."
+msgstr "Les changements s'appliquent au prochain lancement du jeu."
+
+#: apps/recomp-hub/src/options_view.rs:289
+msgid "Reset to defaults"
+msgstr "Rétablir les valeurs par défaut"
+
+#: apps/recomp-hub/src/options_view.rs:290
+msgid "Puts every setting of this page that has a default back to it. The list of changes is shown first; settings without a default stay as they are."
+msgstr "Remet à leur valeur par défaut tous les paramètres de cette page qui en ont une. La liste des changements s'affiche d'abord ; les paramètres sans valeur par défaut ne changent pas."
+
+#: apps/recomp-hub/src/options_view.rs:302
+msgid "Default"
+msgstr "Par défaut"
+
+#. "letters", "digits", "spaces" and "nothing" fill {allowed} in "At most {n} characters: {allowed}" (what a text value may hold).
+#: apps/recomp-hub/src/options_view.rs:329
+msgid "letters"
+msgstr "lettres"
+
+#: apps/recomp-hub/src/options_view.rs:332
+msgid "digits"
+msgstr "chiffres"
+
+#: apps/recomp-hub/src/options_view.rs:335
+msgid "spaces"
+msgstr "espaces"
+
+#: apps/recomp-hub/src/options_view.rs:341
+msgid "nothing"
+msgstr "rien"
+
+#: apps/recomp-hub/src/options_view.rs:346
+msgid "At most {n} character: {allowed}"
+msgid_plural "At most {n} characters: {allowed}"
+msgstr[0] "{n} caractère au maximum : {allowed}"
+msgstr[1] "{n} caractères au maximum : {allowed}"
+
+#. the end of a list: "{list}" is one or more items joined with ", ".
+#: apps/recomp-hub/src/options_view.rs:352
+msgid "{list} and {last}"
+msgstr "{list} et {last}"
+
+#: apps/recomp-hub/src/options_view.rs:360
+msgid "Type the text, then choose Save."
+msgstr "Saisissez le texte, puis choisissez « Enregistrer »."
+
+#: apps/recomp-hub/src/options_view.rs:362
+msgid "Nothing is left after removing the characters the game does not allow. Type something else."
+msgstr "Il ne reste rien une fois retirés les caractères que le jeu refuse. Saisissez autre chose."
+
+#: apps/recomp-hub/src/options_view.rs:365
+msgid "Will be saved as: {text}"
+msgstr "Sera enregistré ainsi : {text}"
+
+#: apps/recomp-hub/src/options_view.rs:368
+msgid "Will be saved as: {text}  (the game removes characters it does not allow, cuts long text and trims spaces at the ends)"
+msgstr "Sera enregistré ainsi : {text}  (le jeu retire les caractères refusés, coupe le texte trop long et supprime les espaces aux extrémités)"
+
+#: apps/recomp-hub/src/options_view.rs:379
+msgid "These settings change:"
+msgstr "Ces paramètres changent :"
+
+#: apps/recomp-hub/src/options_view.rs:384
+msgid "Settings without a default, and settings that already have it, stay as they are."
+msgstr "Les paramètres sans valeur par défaut, et ceux qui l'ont déjà, ne changent pas."
+
+#: apps/recomp-hub/src/options_view.rs:386
+msgid "Some of these apply at the next start of the game."
+msgstr "Certains s'appliqueront au prochain lancement du jeu."
+
+#: apps/recomp-hub/src/options_view.rs:393
+msgid "{n} setting reset to its default."
+msgid_plural "{n} settings reset to their default."
+msgstr[0] "{n} paramètre remis à sa valeur par défaut."
+msgstr[1] "{n} paramètres remis à leur valeur par défaut."
+
+#: apps/recomp-hub/src/options_view.rs:403
+#: apps/recomp-hub/src/options_view.rs:668
+msgid "{setting} is now {value}."
+msgstr "{setting} est maintenant : {value}."
+
+#: apps/recomp-hub/src/options_view.rs:483
+msgid "Automatic ({address})"
+msgstr "Automatique ({address})"
+
+#: apps/recomp-hub/src/options_view.rs:484
+msgid "Automatic (no network address found now)"
+msgstr "Automatique (aucune adresse réseau trouvée)"
+
+#: apps/recomp-hub/src/options_view.rs:496
+#: apps/recomp-hub/src/options_view.rs:535
+msgid "{address} (not on this PC now)"
+msgstr "{address} (absente de ce PC pour l'instant)"
+
+#: apps/recomp-hub/src/options_view.rs:518
+msgid "The game chooses when it starts: a VPN address if this PC has one, else its first network address. Now that is {address}."
+msgstr "Le jeu choisit à son lancement : une adresse VPN si ce PC en a une, sinon sa première adresse réseau. Actuellement : {address}."
+
+#: apps/recomp-hub/src/options_view.rs:522
+msgid "The game chooses when it starts: a VPN address if this PC has one, else its first network address. None was found now."
+msgstr "Le jeu choisit à son lancement : une adresse VPN si ce PC en a une, sinon sa première adresse réseau. Aucune n'a été trouvée pour l'instant."
+
+#: apps/recomp-hub/src/options_view.rs:536
+msgid "The address in the game's settings. This PC does not have it now (for example while a VPN is not connected)."
+msgstr "L'adresse indiquée dans les paramètres du jeu. Ce PC ne l'a pas pour l'instant (par exemple si un VPN n'est pas connecté)."
+
+#: apps/recomp-hub/src/options_view.rs:577
+msgid "Switches the game's online play on or off. The same setting as in the game's own menu."
+msgstr "Active ou désactive le jeu en ligne. Le même réglage que dans le menu du jeu."
+
+#: apps/recomp-hub/src/options_view.rs:593
+msgid "How players find each other. Choose it to see every way with its explanation."
+msgstr "Comment les joueurs se trouvent. Choisissez-le pour voir chaque mode et son explication."
+
+#: apps/recomp-hub/src/options_view.rs:611
+msgid "Which of this PC's network addresses the game uses for LAN or VPN play. Automatic is right for most players. Recomp Hub only lists the addresses; it sends nothing."
+msgstr "L'adresse réseau de ce PC que le jeu utilise pour jouer en LAN ou via un VPN. « Automatique » convient à la plupart des joueurs. Recomp Hub ne fait que lister les adresses ; il n'envoie rien."
+
+#: apps/recomp-hub/src/options_view.rs:626
+msgid "The name other players see. {rule}"
+msgstr "Le nom que voient les autres joueurs. {rule}"
+
+#: apps/recomp-hub/src/options_view.rs:646
+msgid "Firewall"
+msgstr "Pare-feu"
+
+#: apps/recomp-hub/src/options_view.rs:654
+msgid "Opens in your web browser."
+msgstr "S'ouvre dans votre navigateur web."
+
+#: apps/recomp-hub/src/options_view.rs:661
+msgid "Multiplayer guide"
+msgstr "Guide du multijoueur"
+
+#: apps/recomp-hub/src/options_view.rs:662
+msgid "Report a multiplayer problem"
+msgstr "Signaler un problème de multijoueur"
+
+#: apps/recomp-hub/src/options_view.rs:683
+msgid "Your settings now match {preset}."
+msgstr "Vos paramètres correspondent maintenant à : {preset}."
+
+#: apps/recomp-hub/src/options_view.rs:684
+msgid "Your settings now match a preset."
+msgstr "Vos paramètres correspondent maintenant à un préréglage."
+
+#: apps/recomp-hub/src/options_view.rs:686
+msgid "The game's settings file does not exist yet: the game uses its own defaults."
+msgstr "Le fichier de paramètres du jeu n'existe pas encore : le jeu utilise ses valeurs par défaut."
+
+#: apps/recomp-hub/src/options_view.rs:687
+msgid "Your current settings match no preset (custom)."
+msgstr "Vos paramètres actuels ne correspondent à aucun préréglage (personnalisé)."
+
+#: apps/recomp-hub/src/options_view.rs:688
+msgid "Your current settings cannot be read safely: {reason}"
+msgstr "Lecture sûre de vos paramètres actuels impossible : {reason}"
+
+#: apps/recomp-hub/src/ui_logic.rs:440
+msgid "Shift"
+msgstr "Maj"
+
+#: apps/recomp-hub/src/ui_logic.rs:441
+msgid "Backspace"
+msgstr "Retour arrière"
+
+#: apps/recomp-hub/src/ui_logic.rs:442
+msgid "Space"
+msgstr "Espace"
+
+#: apps/recomp-hub/src/ui_logic.rs:443
+msgid "Done"
+msgstr "OK"
+
+#: apps/recomp-hub/src/ui_logic.rs:444
+#: apps/recomp-hub/ui/app.slint:226
+#: apps/recomp-hub/ui/app.slint:999
+#: apps/recomp-hub/ui/app.slint:1112
+#: apps/recomp-hub/ui/app.slint:1515
+#: apps/recomp-hub/ui/app.slint:1613
+#: apps/recomp-hub/ui/app.slint:1794
+#: apps/recomp-hub/ui/app.slint:1814
+#: apps/recomp-hub/ui/app.slint:2044
+#: apps/recomp-hub/ui/app.slint:2183
+#: apps/recomp-hub/ui/app.slint:2213
+msgid "Cancel"
+msgstr "Annuler"
+
+#: apps/recomp-hub/src/ui_logic.rs:589
+msgid "local build"
+msgstr "build local"
+
+#: apps/recomp-hub/ui/app.slint:118
+msgid "Select"
+msgstr "Valider"
+
+#: apps/recomp-hub/ui/app.slint:121
+#: apps/recomp-hub/ui/app.slint:228
+#: apps/recomp-hub/ui/app.slint:963
+#: apps/recomp-hub/ui/app.slint:1001
+#: apps/recomp-hub/ui/app.slint:1020
+#: apps/recomp-hub/ui/app.slint:1038
+#: apps/recomp-hub/ui/app.slint:1060
+#: apps/recomp-hub/ui/app.slint:1118
+#: apps/recomp-hub/ui/app.slint:1248
+#: apps/recomp-hub/ui/app.slint:1329
+#: apps/recomp-hub/ui/app.slint:1351
+#: apps/recomp-hub/ui/app.slint:1476
+#: apps/recomp-hub/ui/app.slint:1516
+#: apps/recomp-hub/ui/app.slint:1583
+#: apps/recomp-hub/ui/app.slint:1647
+#: apps/recomp-hub/ui/app.slint:1737
+#: apps/recomp-hub/ui/app.slint:1762
+#: apps/recomp-hub/ui/app.slint:1939
+#: apps/recomp-hub/ui/app.slint:1995
+#: apps/recomp-hub/ui/app.slint:2269
+#: apps/recomp-hub/ui/app.slint:2326
+#: apps/recomp-hub/ui/app.slint:2352
+msgid "Back"
+msgstr "Retour"
+
+#: apps/recomp-hub/ui/app.slint:152
+msgid "Support"
+msgstr "Soutien"
+
+#: apps/recomp-hub/ui/app.slint:158
+msgid "Voluntary. The game and Recomp Hub work fully without it."
+msgstr "Facultatif. Le jeu et Recomp Hub fonctionnent pleinement sans ce soutien."
+
+#: apps/recomp-hub/ui/app.slint:195
+msgid "Compiling shaders now avoids most of the stutter while playing. It can take several minutes and is optional: without it the game compiles them as you play."
+msgstr "Compiler les shaders maintenant évite la plupart des saccades en jeu. Cela peut prendre plusieurs minutes et reste facultatif : sinon, le jeu les compile pendant que vous jouez."
+
+#: apps/recomp-hub/ui/app.slint:218
+#: apps/recomp-hub/ui/app.slint:962
+#: apps/recomp-hub/ui/app.slint:1000
+#: apps/recomp-hub/ui/app.slint:1019
+#: apps/recomp-hub/ui/app.slint:1037
+msgid "Next"
+msgstr "Suivant"
+
+#: apps/recomp-hub/ui/app.slint:220
+msgid "Compile Again"
+msgstr "Compiler à nouveau"
+
+#: apps/recomp-hub/ui/app.slint:220
+#: apps/recomp-hub/ui/app.slint:993
+msgid "Try Again"
+msgstr "Réessayer"
+
+#: apps/recomp-hub/ui/app.slint:227
+msgid "Skip"
+msgstr "Passer"
+
+#: apps/recomp-hub/ui/app.slint:771
+#: apps/recomp-hub/ui/app.slint:1156
+msgid "Skip the launcher"
+msgstr "Passer le lanceur"
+
+#: apps/recomp-hub/ui/app.slint:773
+#: apps/recomp-hub/ui/app.slint:1157
+msgid "When the game is ready, opening Recomp Hub starts it right away. To come back, choose Open Launcher in the game if it has that, or start Recomp Hub with --show-hub."
+msgstr "Quand le jeu est prêt, ouvrir Recomp Hub le lance aussitôt. Pour revenir, choisissez « Open Launcher » dans le jeu s’il le propose, ou lancez Recomp Hub avec --show-hub."
+
+#: apps/recomp-hub/ui/app.slint:806
+msgid "Setup & Repair"
+msgstr "Configurer & réparer"
+
+#: apps/recomp-hub/ui/app.slint:815
+msgid "Game Info"
+msgstr "Infos du jeu"
+
+#: apps/recomp-hub/ui/app.slint:825
+msgid "Settings"
+msgstr "Paramètres"
+
+#: apps/recomp-hub/ui/app.slint:857
+msgid "Setup"
+msgstr "Configuration"
+
+#: apps/recomp-hub/ui/app.slint:889
+msgid "{} (done)"
+msgstr "{} (terminé)"
+
+#: apps/recomp-hub/ui/app.slint:889
+msgid "{} (current step)"
+msgstr "{} (étape en cours)"
+
+#: apps/recomp-hub/ui/app.slint:903
+msgid "Step {0} of {1}: {2}"
+msgstr "Étape {0} sur {1} : {2}"
+
+#: apps/recomp-hub/ui/app.slint:912
+msgid "Welcome to {0}"
+msgstr "Bienvenue dans {0}"
+
+#: apps/recomp-hub/ui/app.slint:918
+msgid "Get Started"
+msgstr "Commencer"
+
+#: apps/recomp-hub/ui/app.slint:919
+msgid "Back to Home"
+msgstr "Retour à l'accueil"
+
+#: apps/recomp-hub/ui/app.slint:920
+#: apps/recomp-hub/ui/app.slint:1061
+#: apps/recomp-hub/ui/app.slint:2379
+msgid "Quit"
+msgstr "Quitter"
+
+#: apps/recomp-hub/ui/app.slint:936
+#: apps/recomp-hub/ui/app.slint:1075
+msgid "Nothing chosen yet"
+msgstr "Rien de choisi pour l'instant"
+
+#: apps/recomp-hub/ui/app.slint:956
+msgid "Browse..."
+msgstr "Parcourir..."
+
+#: apps/recomp-hub/ui/app.slint:956
+msgid "Choose Again..."
+msgstr "Changer..."
+
+#: apps/recomp-hub/ui/app.slint:961
+msgid "Cancel Check"
+msgstr "Annuler la vérif."
+
+#: apps/recomp-hub/ui/app.slint:969
+msgid "Prepare the Game"
+msgstr "Préparer le jeu"
+
+#: apps/recomp-hub/ui/app.slint:993
+msgid "Start"
+msgstr "Lancer"
+
+#: apps/recomp-hub/ui/app.slint:1051
+msgid "Open the Launcher"
+msgstr "Ouvrir le lanceur"
+
+#: apps/recomp-hub/ui/app.slint:1067
+msgid "Choose Where to Install"
+msgstr "Choisir où installer"
+
+#: apps/recomp-hub/ui/app.slint:1090
+msgid "Keep saves in this folder too"
+msgstr "Garder aussi les sauvegardes dans ce dossier"
+
+#: apps/recomp-hub/ui/app.slint:1091
+msgid "The game then keeps its saves and settings beside itself instead of in your user folder."
+msgstr "Le jeu garde alors ses sauvegardes et paramètres à côté de lui plutôt que dans votre dossier utilisateur."
+
+#: apps/recomp-hub/ui/app.slint:1100
+msgid "Use That Copy"
+msgstr "Utiliser cette copie"
+
+#: apps/recomp-hub/ui/app.slint:1107
+msgid "Change Folder..."
+msgstr "Changer de dossier..."
+
+#: apps/recomp-hub/ui/app.slint:1117
+msgid "Keep It Where It Is"
+msgstr "Le laisser où il est"
+
+#: apps/recomp-hub/ui/app.slint:1153
+msgid "Recomp Hub Settings"
+msgstr "Paramètres de Recomp Hub"
+
+#: apps/recomp-hub/ui/app.slint:1164
+msgid "While playing"
+msgstr "Pendant le jeu"
+
+#: apps/recomp-hub/ui/app.slint:1175
+msgid "Reduced motion"
+msgstr "Animations réduites"
+
+#: apps/recomp-hub/ui/app.slint:1176
+msgid "High contrast"
+msgstr "Contraste élevé"
+
+#: apps/recomp-hub/ui/app.slint:1178
+msgid "Theme"
+msgstr "Thème"
+
+#: apps/recomp-hub/ui/app.slint:1179
+msgid "Recomp Hub's own colors, or the game's. Changes show at once."
+msgstr "Les couleurs propres à Recomp Hub, ou celles du jeu. Les changements s'appliquent aussitôt."
+
+#: apps/recomp-hub/ui/app.slint:1185
+msgid "Accent color"
+msgstr "Couleur d'accent"
+
+#: apps/recomp-hub/ui/app.slint:1186
+msgid "The color of buttons and highlights. It is adjusted where text would be hard to read."
+msgstr "La couleur des boutons et des surlignages. Elle est ajustée là où le texte serait difficile à lire."
+
+#: apps/recomp-hub/ui/app.slint:1191
+msgid "Game pictures"
+msgstr "Images du jeu"
+
+#: apps/recomp-hub/ui/app.slint:1198
+msgid "Background picture"
+msgstr "Image d'arrière-plan"
+
+#: apps/recomp-hub/ui/app.slint:1199
+msgid "Your own .png or .jpg picture behind the pages, instead of the game's."
+msgstr "Votre propre image .png ou .jpg derrière les pages, à la place de celle du jeu."
+
+#: apps/recomp-hub/ui/app.slint:1205
+msgid "Remove background picture"
+msgstr "Retirer l'image d'arrière-plan"
+
+#: apps/recomp-hub/ui/app.slint:1209
+msgid "Reset theme"
+msgstr "Réinitialiser le thème"
+
+#: apps/recomp-hub/ui/app.slint:1210
+msgid "Back to the game's colors and pictures."
+msgstr "Revenir aux couleurs et aux images du jeu."
+
+#: apps/recomp-hub/ui/app.slint:1214
+msgid "Interface sounds"
+msgstr "Sons de l'interface"
+
+#: apps/recomp-hub/ui/app.slint:1221
+msgid "Interface size"
+msgstr "Taille de l'interface"
+
+#: apps/recomp-hub/ui/app.slint:1222
+msgid "{} (fitted to window)"
+msgstr "{} (adaptée à la fenêtre)"
+
+#: apps/recomp-hub/ui/app.slint:1223
+msgid "Automatic follows the window's size. Ctrl and + or - also change it, Ctrl and 0 sets Automatic. It never grows beyond what fits the window."
+msgstr "« Automatique » suit la taille de la fenêtre. Ctrl et + ou - la modifient aussi, Ctrl et 0 remet « Automatique ». Elle ne dépasse jamais ce que la fenêtre peut afficher."
+
+#: apps/recomp-hub/ui/app.slint:1227
+msgid "Show support links"
+msgstr "Afficher les liens de soutien"
+
+#: apps/recomp-hub/ui/app.slint:1228
+msgid "Optional links to support Recomp Hub (on the main screen) and the game's developers (in Game Info and About)."
+msgstr "Liens facultatifs pour soutenir Recomp Hub (sur l'écran principal) et les développeurs du jeu (dans Infos du jeu et À propos de Recomp Hub)."
+
+#: apps/recomp-hub/ui/app.slint:1234
+#: apps/recomp-hub/ui/app.slint:1664
+#: apps/recomp-hub/ui/app.slint:1684
+msgid "Diagnostics"
+msgstr "Diagnostic"
+
+#: apps/recomp-hub/ui/app.slint:1235
+msgid "Check the installation, make a report for a bug report, and repair tools."
+msgstr "Vérifier l'installation, créer un rapport pour signaler un bug, et outils de réparation."
+
+#: apps/recomp-hub/ui/app.slint:1240
+#: apps/recomp-hub/ui/app.slint:2235
+msgid "About Recomp Hub"
+msgstr "À propos de Recomp Hub"
+
+#: apps/recomp-hub/ui/app.slint:1241
+msgid "Version, license, third-party licenses and source code."
+msgstr "Version, licence, licences tierces et code source."
+
+#: apps/recomp-hub/ui/app.slint:1302
+msgid "Folders"
+msgstr "Dossiers"
+
+#: apps/recomp-hub/ui/app.slint:1314
+#: apps/recomp-hub/ui/app.slint:1338
+msgid "Links"
+msgstr "Liens"
+
+#: apps/recomp-hub/ui/app.slint:1475
+msgid "Apply"
+msgstr "Appliquer"
+
+#: apps/recomp-hub/ui/app.slint:1511
+msgid "Recomp Hub keeps your settings, saves and mods. Play is available again when this is finished."
+msgstr "Recomp Hub conserve vos paramètres, sauvegardes et mods. « Jouer » sera de nouveau disponible une fois terminé."
+
+#: apps/recomp-hub/ui/app.slint:1524
+msgid "Asking GitHub for new versions..."
+msgstr "Recherche de nouvelles versions sur GitHub..."
+
+#: apps/recomp-hub/ui/app.slint:1525
+msgid "Checking for updates"
+msgstr "Recherche de mises à jour"
+
+#: apps/recomp-hub/ui/app.slint:1547
+msgid "Skip this version"
+msgstr "Ignorer cette version"
+
+#: apps/recomp-hub/ui/app.slint:1552
+msgid "Check for updates"
+msgstr "Vérifier les mises à jour"
+
+#: apps/recomp-hub/ui/app.slint:1560
+msgid "Check automatically"
+msgstr "Vérifier automatiquement"
+
+#: apps/recomp-hub/ui/app.slint:1561
+msgid "Recomp Hub asks GitHub once a day when it opens. Nothing is installed without your choice."
+msgstr "Recomp Hub interroge GitHub une fois par jour à son ouverture. Rien n'est installé sans votre accord."
+
+#: apps/recomp-hub/ui/app.slint:1567
+msgid "Include test versions"
+msgstr "Inclure les versions de test"
+
+#: apps/recomp-hub/ui/app.slint:1568
+msgid "Test versions are pre-releases: newer, but less tested."
+msgstr "Les versions de test sont des préversions : plus récentes, mais moins testées."
+
+#: apps/recomp-hub/ui/app.slint:1574
+#: apps/recomp-hub/ui/app.slint:1631
+#: apps/recomp-hub/ui/app.slint:1638
+#: apps/recomp-hub/ui/app.slint:1713
+#: apps/recomp-hub/ui/app.slint:1720
+#: apps/recomp-hub/ui/app.slint:1726
+#: apps/recomp-hub/ui/app.slint:1732
+msgid "Press again to confirm"
+msgstr "Appuyez à nouveau pour confirmer"
+
+#: apps/recomp-hub/ui/app.slint:1575
+msgid "Puts back the version the last update replaced. Your settings, saves and mods stay."
+msgstr "Rétablit la version remplacée par la dernière mise à jour. Vos paramètres, sauvegardes et mods sont conservés."
+
+#: apps/recomp-hub/ui/app.slint:1605
+msgid "Optional downloads from the addresses the game names. Each is checked against its size and checksum before it is placed in its own folder, with its license file. Recomp Hub never runs a component, and never touches files in those folders that it did not place."
+msgstr "Téléchargements facultatifs depuis les adresses indiquées par le jeu. Chacun est vérifié selon sa taille et sa somme de contrôle avant d'être placé dans son propre dossier, avec son fichier de licence. Recomp Hub n'exécute jamais un composant et ne touche jamais aux fichiers de ces dossiers qu'il n'a pas placés."
+
+#: apps/recomp-hub/ui/app.slint:1668
+#: apps/recomp-hub/ui/app.slint:1688
+msgid "Installation check"
+msgstr "Vérification de l'installation"
+
+#: apps/recomp-hub/ui/app.slint:1693
+msgid "Save a diagnostic report"
+msgstr "Enregistrer un rapport de diagnostic"
+
+#: apps/recomp-hub/ui/app.slint:1694
+msgid "Shows the report first. Nothing is sent anywhere."
+msgstr "Affiche d'abord le rapport. Rien n'est envoyé."
+
+#: apps/recomp-hub/ui/app.slint:1702
+msgid "Report a problem"
+msgstr "Signaler un problème"
+
+#: apps/recomp-hub/ui/app.slint:1703
+msgid "Opens the game's issue page in your web browser."
+msgstr "Ouvre la page de signalement du jeu dans votre navigateur web."
+
+#: apps/recomp-hub/ui/app.slint:1713
+msgid "Clear shader cache"
+msgstr "Vider le cache des shaders"
+
+#: apps/recomp-hub/ui/app.slint:1715
+msgid "The game rebuilds shaders while you play; the first minutes may stutter."
+msgstr "Le jeu reconstruit les shaders pendant que vous jouez ; les premières minutes peuvent saccader."
+
+#: apps/recomp-hub/ui/app.slint:1720
+msgid "Clear cache"
+msgstr "Vider le cache"
+
+#: apps/recomp-hub/ui/app.slint:1721
+msgid "Deletes the game's temporary files. The game makes them again."
+msgstr "Supprime les fichiers temporaires du jeu. Le jeu les recrée."
+
+#: apps/recomp-hub/ui/app.slint:1726
+msgid "Reset game settings"
+msgstr "Réinitialiser les paramètres du jeu"
+
+#: apps/recomp-hub/ui/app.slint:1727
+msgid "The settings file is renamed and kept, so the game starts with its defaults."
+msgstr "Le fichier de paramètres est renommé et conservé ; le jeu démarre alors avec ses valeurs par défaut."
+
+#: apps/recomp-hub/ui/app.slint:1732
+msgid "Restore settings from before Recomp Hub"
+msgstr "Rétablir les paramètres d'avant Recomp Hub"
+
+#: apps/recomp-hub/ui/app.slint:1733
+msgid "Puts back the settings file as it was before Recomp Hub first changed it. The current one is kept."
+msgstr "Rétablit le fichier de paramètres tel qu'il était avant la première modification par Recomp Hub. Le fichier actuel est conservé."
+
+#: apps/recomp-hub/ui/app.slint:1749
+#: apps/recomp-hub/ui/app.slint:1755
+msgid "Diagnostic report"
+msgstr "Rapport de diagnostic"
+
+#: apps/recomp-hub/ui/app.slint:1751
+msgid "This is the report as it will be saved. Your user name, home folder, addresses and the location of your game files are replaced. The ZIP also holds the game's recomp-hub.toml and the end of its log files, with the same details replaced. Nothing is sent: you decide where to share it."
+msgstr "Voici le rapport tel qu'il sera enregistré. Votre nom d'utilisateur, votre dossier personnel, vos adresses et l'emplacement de vos fichiers de jeu sont masqués. Le ZIP contient aussi le recomp-hub.toml du jeu et la fin de ses journaux, avec les mêmes informations masquées. Rien n'est envoyé : vous décidez où le partager."
+
+#: apps/recomp-hub/ui/app.slint:1761
+msgid "Save ZIP"
+msgstr "Enregistrer le ZIP"
+
+#: apps/recomp-hub/ui/app.slint:1806
+msgid "Recomp Hub uses the game's own mod system and only adds mods you already have. Changes apply the next time the game starts."
+msgstr "Recomp Hub utilise le système de mods du jeu et ajoute seulement des mods que vous avez déjà. Les changements s'appliquent au prochain lancement du jeu."
+
+#: apps/recomp-hub/ui/app.slint:1824
+msgid "Reading the mods..."
+msgstr "Lecture des mods..."
+
+#: apps/recomp-hub/ui/app.slint:1878
+#: apps/recomp-hub/ui/app.slint:2120
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+#: apps/recomp-hub/ui/app.slint:1928
+msgid "What the game loaded last time"
+msgstr "Ce que le jeu a chargé la dernière fois"
+
+#: apps/recomp-hub/ui/app.slint:1932
+msgid "The game's mod messages"
+msgstr "Messages du jeu sur les mods"
+
+#: apps/recomp-hub/ui/app.slint:2150
+msgid "On-screen keyboard"
+msgstr "Clavier à l'écran"
+
+#: apps/recomp-hub/ui/app.slint:2177
+msgid "Save"
+msgstr "Enregistrer"
+
+#: apps/recomp-hub/ui/app.slint:2236
+msgid "A launcher for native PC recompilations: it sets up, starts and looks after games from their own folder."
+msgstr "Un lanceur pour les recompilations PC natives : il configure, lance et entretient les jeux depuis leur propre dossier."
+
+#: apps/recomp-hub/ui/app.slint:2239
+msgid "Version {}"
+msgstr "Version {}"
+
+#: apps/recomp-hub/ui/app.slint:2240
+msgid "Build: {}"
+msgstr "Build : {}"
+
+#: apps/recomp-hub/ui/app.slint:2241
+msgid "Platform: {}"
+msgstr "Plateforme : {}"
+
+#: apps/recomp-hub/ui/app.slint:2243
+msgid "License"
+msgstr "Licence"
+
+#: apps/recomp-hub/ui/app.slint:2245
+msgid "Recomp Hub is free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later). You may share and change it under the same license. It comes without any warranty."
+msgstr "Recomp Hub est un logiciel libre sous licence GNU General Public License, version 3 ou ultérieure (GPL-3.0-or-later). Vous pouvez le partager et le modifier sous la même licence. Il est fourni sans aucune garantie."
+
+#: apps/recomp-hub/ui/app.slint:2248
+#: apps/recomp-hub/ui/app.slint:2339
+#: apps/recomp-hub/ui/app.slint:2346
+msgid "Third-party licenses"
+msgstr "Licences tierces"
+
+#: apps/recomp-hub/ui/app.slint:2249
+msgid "The licenses of the libraries Recomp Hub is built with."
+msgstr "Les licences des bibliothèques utilisées par Recomp Hub."
+
+#: apps/recomp-hub/ui/app.slint:2255
+msgid "Source code"
+msgstr "Code source"
+
+#: apps/recomp-hub/ui/app.slint:2292
+msgid "This opens the following address in your web browser:"
+msgstr "Ceci ouvre l'adresse suivante dans votre navigateur web :"
+
+#: apps/recomp-hub/ui/app.slint:2309
+msgid "QR code of this address"
+msgstr "Code QR de cette adresse"
+
+#: apps/recomp-hub/ui/app.slint:2313
+msgid "Or scan this code with your phone to open the page there."
+msgstr "Ou scannez ce code avec votre téléphone pour y ouvrir la page."
+
+#: apps/recomp-hub/ui/app.slint:2324
+msgid "Open in your browser"
+msgstr "Ouvrir dans le navigateur"
+
+#: apps/recomp-hub/ui/app.slint:2341
+msgid "The file THIRD_PARTY_NOTICES.txt is not included in this build. The release packages of Recomp Hub have it next to the program."
+msgstr "Le fichier THIRD_PARTY_NOTICES.txt n'est pas inclus dans ce build. Les paquets officiels de Recomp Hub le placent à côté du programme."
+
+#: apps/recomp-hub/ui/app.slint:2372
+msgid "No game found"
+msgstr "Aucun jeu trouvé"
+
+#: apps/recomp-hub/ui/app.slint:2378
+msgid "Choose Game Folder..."
+msgstr "Choisir le dossier du jeu..."
+
+#: apps/recomp-hub/ui/components.slint:434
+msgid "OK"
+msgstr "OK"
+
+#: apps/recomp-hub/ui/components.slint:434
+msgid "Warning"
+msgstr "Attention"
+
+#: apps/recomp-hub/ui/components.slint:434
+msgid "Problem"
+msgstr "Problème"
+
+#: apps/recomp-hub/ui/components.slint:487
+msgid "Progress"
+msgstr "Progression"
+
+#: apps/recomp-hub/ui/components.slint:488
+#: apps/recomp-hub/ui/components.slint:519
+msgid "Working"
+msgstr "En cours"
+
+#~ msgid "The game's optional link to support its developers, shown in Game Info and About."
+#~ msgstr "Le lien facultatif du jeu pour soutenir ses développeurs, affiché dans « Infos du jeu » et « À propos »."
+
+#~ msgid "Everything is set up. Choose Play to start. Recomp Hub remembers your choices; use Setup & Repair on the home screen if anything changes."
+#~ msgstr "Tout est configuré. Choisissez « Jouer » pour commencer. Recomp Hub retient vos choix ; utilisez « Configurer & réparer » sur l'écran d'accueil si quelque chose change."
+
+#~ msgid "Setup is complete, but one thing still needs attention: {problem}"
+#~ msgstr "La configuration est terminée, mais un point demande encore votre attention : {problem}"
+
+#~ msgid "Recomp Options"
+#~ msgstr "Options Recomp"
+
+#~ msgid "The game's own settings, stored in its settings file. The game's in-game menu shows and changes the same values."
+#~ msgstr "Les paramètres du jeu, enregistrés dans son fichier de paramètres. Le menu du jeu affiche et modifie les mêmes valeurs."
+
+#~ msgid "{0} is ready"
+#~ msgstr "{0} est prêt"
+
+#~ msgid "Check for a new version of the game, install it, or go back to the previous one."
+#~ msgstr "Rechercher une nouvelle version du jeu, l'installer, ou revenir à la précédente."
+
+#~ msgid "The game's own settings, the same ones its in-game menu changes."
+#~ msgstr "Les paramètres du jeu, les mêmes que ceux de son menu en jeu."
+
+#~ msgid "Switch online play on or off and choose how players connect."
+#~ msgstr "Activer ou désactiver le jeu en ligne et choisir le mode de connexion."
+
+#~ msgid "Add, remove and switch mods you already have, in the game's own mod system."
+#~ msgstr "Ajouter, retirer, activer ou désactiver vos mods, avec le système de mods du jeu."
+
+#~ msgid "Optional downloads the game can use. Recomp Hub checks and places them, and never runs them."
+#~ msgstr "Téléchargements facultatifs que le jeu peut utiliser. Recomp Hub les vérifie et les place, et ne les exécute jamais."
+
+#~ msgid "Recomp Hub opens a game from its folder. Place Recomp Hub in a game folder that contains recomp-hub.toml, start it with --game <folder>, or choose the folder now."
+#~ msgstr "Recomp Hub ouvre un jeu depuis son dossier. Placez Recomp Hub dans un dossier de jeu qui contient recomp-hub.toml, lancez-le avec --game <dossier>, ou choisissez le dossier maintenant."
+
+#~ msgid "Open the folder of a game release that contains recomp-hub.toml, then choose \"Use this folder\"."
+#~ msgstr "Ouvrez le dossier d'une version du jeu qui contient recomp-hub.toml, puis choisissez « Utiliser ce dossier »."
+
+#~ msgid "This picture cannot be used: it {reason}."
+#~ msgstr ""
+
+#~ msgid "Not used: {problems}."
+#~ msgstr ""

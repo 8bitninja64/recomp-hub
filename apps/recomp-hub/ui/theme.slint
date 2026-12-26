@@ -1,0 +1,98 @@
+// Design tokens. Colors are set from Rust: the game's manifest theme, the default theme, or
+// the high-contrast theme (src/ui_logic.rs `palette`, which checks contrast; the values below
+// are the default palette, kept equal by a unit test). Sizes are multiples of `u`, so the
+// interface size setting scales everything together.
+
+export global Theme {
+    in-out property <color> bg: #0E131B;
+    in-out property <color> surface: #1C2128;
+    in-out property <color> surface-2: #292E36;
+    in-out property <color> primary: #2B3A55;
+    in-out property <color> accent: #7FB2FF;
+    in-out property <color> on-accent: #10141C;
+    in-out property <color> text: #F3F5F8;
+    in-out property <color> muted: #AEB1B6;
+    in-out property <color> ok: #5BD49A;
+    in-out property <color> warn: #F2C14E;
+    in-out property <color> danger: #FF8A80;
+    in-out property <color> focus: #FFFFFF;
+    // Derived surfaces (ui_logic `with_derived`): a focused button, a focused primary button,
+    // the selected list row. Rust keeps text on them readable for every theme.
+    in-out property <color> focus-surface: #373E49;
+    in-out property <color> accent-focus: #8EC7FF;
+    in-out property <color> selected: #31435E;
+    // The manual interface size (1.0 = 100%), and whether "Automatic" is chosen instead.
+    in-out property <float> scale: 1.0;
+    in-out property <bool> auto-scale: false;
+    in-out property <bool> reduced-motion: false;
+    in-out property <bool> high-contrast: false;
+    // The game's menu style (manifest [theme]): how round corners are (1 round, less is
+    // squarer), how the launcher's menu marks the entry in focus (0 plate, 1 bar, 2 underline),
+    // and whether its entries are in capitals.
+    in-out property <float> round: 1;
+    in-out property <int> selection: 0;
+    in-out property <bool> capitals: false;
+    // The game's font (registered by Rust); empty is the system's.
+    in-out property <string> font;
+    // The window's size (set by the window).
+    in-out property <length> window-width: 1280px;
+    in-out property <length> window-height: 800px;
+    // Automatic: window height / 800 in steps of 0.05, 100% to 200% (src/ui_logic.rs auto_scale).
+    out property <float> auto-value: clamp(floor(window-height / 800px * 20 + 0.0001) / 20, 1.0, 2.0);
+    out property <float> chosen-scale: auto-scale ? auto-value : scale;
+    // Breakpoints (src/ui_logic.rs breakpoint): one column below 1100 logical pixels at the chosen
+    // size or in portrait; ultrawide above an aspect ratio of 2.1 (content centered, at most 1600u).
+    out property <bool> compact: window-height > window-width || window-width / chosen-scale < 1100px;
+    out property <bool> ultrawide: !compact && window-width / max(1px, window-height) > 2.1;
+    // The interface size is limited so every screen fits: the layouts are designed for 1180 x 780
+    // logical pixels at 100% (compact: 640 x 600). Below 0.6 the pages scroll instead.
+    out property <float> fit: max(0.6, min(window-height / (compact ? 600px : 780px), window-width / (compact ? 640px : 1180px)));
+    out property <float> effective-scale: min(chosen-scale, fit);
+    out property <bool> limited: chosen-scale > fit + 0.01;
+    // The focused control (absolute position), so scrolling pages can keep it in view.
+    in-out property <length> focus-x;
+    in-out property <length> focus-y;
+    in-out property <length> focus-h;
+    in-out property <int> focus-serial;
+
+    out property <length> u: 1px * effective-scale;
+    // Motion tokens: every animation uses these, so reduced motion turns all of them off.
+    out property <duration> anim: reduced-motion ? 0ms : 160ms;
+    out property <duration> anim-slow: reduced-motion ? 0ms : 320ms;
+    // Page margins: narrower in one column; centered at most 1600u wide on ultrawide windows.
+    out property <length> margin: compact ? 24 * u : 64 * u;
+    out property <length> side: max(margin, (window-width - 1600 * u) / 2);
+
+    // Fixed-width text (reports, logs, licenses). Windows has no font family called "monospace"
+    // and would use the proportional default font, so columns would not line up.
+    out property <string> mono: Platform.os == OperatingSystemType.windows ? "Consolas" : "monospace";
+
+    // Type scale
+    out property <length> display: 54 * u;
+    out property <length> title: 32 * u;
+    out property <length> heading: 24 * u;
+    out property <length> body: 18 * u;
+    out property <length> small: 15 * u;
+}
+
+// Moves focus between controls. Implemented in Rust (it sends Tab / Shift+Tab to the window),
+// so keyboard arrows and controller directions follow the same, predictable order.
+export global Nav {
+    callback move(int);
+    callback back();
+    // An interface sound: 0 navigate, 1 confirm (a button was pressed). Back and start sounds
+    // are played by Rust.
+    callback sound(int);
+    // Ctrl and +, - or 0: interface size up, down, Automatic.
+    callback zoom(int);
+}
+
+// Focus restoration: when a screen is shown again, the button whose `restore-key` equals
+// `restore` takes the focus instead of the screen's autofocus button (set by Rust only for a key
+// that is on that screen; see src/ui_logic.rs FocusMemory).
+export global Focus {
+    in-out property <string> restore;
+    // The `restore-key` of the focused button ("" for one without), read by Rust when a screen
+    // is left.
+    in-out property <string> current;
+}

@@ -1,0 +1,237 @@
+# Demo manifest for the test-game fixture (tools/test-game): exercises every Phase 1 screen
+# without any real game data. See docs/DEVELOPMENT.md ("Trying the launcher").
+
+schema = 1
+
+[game]
+id = "test-game"
+name = "Test Game"
+platform = "Test Console"
+version = "0.1.0"
+description = "A stand-in for a native port, used to develop and test Recomp Hub. It is not a game."
+
+[launch]
+args = ["{input:game}", "--seconds", "5"]
+
+[launch.windows]
+program = ["TestGame.exe"]
+
+[launch.linux]
+program = ["TestGame"]
+
+[paths]
+config = "{game_dir}/TestGame.ini"
+saves = "{data}/saves"
+logs = "{data}/logs"
+mods = "{data}/mods"
+
+# First-time setup asks where the game goes and copies it there.
+[install]
+folder = "Test Game"
+
+[[inputs]]
+id = "game"
+label = "Your test disc image"
+help = "Any .iso file works; one that contains the text BAD is refused by the game during preparation."
+kinds = ["file"]
+extensions = ["iso"]
+
+[prepare]
+args = ["--prepare", "--disc={input:game}"]
+label = "The test game builds itself from the disc (a few seconds)."
+done = ["{data}/prepared.ready"]
+
+[artwork]
+background = "assets/background.png"
+logo = "assets/logo.png"
+
+[theme]
+primary = "#3B2A55"
+accent = "#C9A2FF"
+corners = "square"
+selection = "bar"
+capitals = true
+
+[features]
+first_time_setup = true
+graphics_presets = true
+mods = true
+multiplayer = true
+shader_preparation = true
+
+# "Compile Shaders" runs this step of the game; it writes 12 small files.
+[shaders]
+cache = "{data}/cache/shaders"
+
+[shaders.prepare]
+args = ["--shaders"]
+label = "The test game compiles 12 pretend shaders (a second)."
+progress = "lines"
+
+# The test game's mod contract (tools/test-game, docs/PHASE3_DESIGN.md "Test game"): at start it
+# reads <data>/mods/mods.ini and <data>/mods/files/* (folders and zips, alphabetical), and logs
+# "[mods] <name>: N files" for each enabled mod to <data>/logs/test-game.log. `[mods] file_mods`
+# in TestGame.ini turns all of them off.
+[mods]
+log_prefix = "[mods] "
+
+[[mods.kinds]]
+id = "files"
+label = "File mods"
+description = "Test mods: folders or zips. Applied in alphabetical order; for a file two mods change, the later name wins."
+folder = "files"
+entries = ["folder", "zip"]
+order = "alphabetical"
+conflicts = true
+switch = "mods/file_mods"
+toggle = "ini"
+ini = { file = "mods.ini", key = "enabled", on = "true", off = "false" }
+
+[graphics]
+format = "ini"
+
+[[graphics.presets]]
+id = "performance"
+label = "Performance"
+description = "Lower resolution, higher frame rate."
+set = { "display/resolution_scale" = "1", "display/frame_rate_limit" = "60" }
+
+[[graphics.presets]]
+id = "quality"
+label = "Quality"
+description = "Higher resolution."
+set = { "display/resolution_scale" = "2", "display/frame_rate_limit" = "60" }
+
+# Recomp Options and online setup (docs/PHASE4_DESIGN.md "Test game"). At start the test game
+# writes <data>/options-seen.txt with every value it read from the [display], [graphics] and
+# [multiplayer] sections of TestGame.ini, so end-to-end tests prove it sees what Recomp Hub wrote.
+[options]
+format = "ini"
+reset = true
+
+[[options.categories]]
+id = "display"
+label = "Display"
+help = "Test settings in TestGame.ini [display]."
+
+[[options.categories.rows]]
+id = "frame_rate"
+label = "Frame rate limit"
+help = "Shares its key with the graphics presets."
+default = "60"
+choices = [
+  { id = "30", label = "30", set = { "display/frame_rate_limit" = "30" } },
+  { id = "60", label = "60", set = { "display/frame_rate_limit" = "60" } },
+  { id = "120", label = "120", set = { "display/frame_rate_limit" = "120" } },
+]
+
+[[options.categories.rows]]
+id = "window_title"
+label = "Window title"
+help = "A text value: letters, digits, spaces and _ - . only, at most 24 characters."
+kind = "text"
+key = "display/window_title"
+max_length = 24
+allowed = "letters digits space _ - ."
+
+[[options.categories]]
+id = "graphics"
+label = "Graphics"
+
+[[options.categories.rows]]
+id = "shadows"
+label = "Shadows"
+restart = true
+default = "high"
+choices = [
+  { id = "low", label = "Low", set = { "graphics/shadows" = "low" } },
+  { id = "high", label = "High", set = { "graphics/shadows" = "high" } },
+]
+
+[[options.categories.rows]]
+id = "bloom"
+label = "Bloom"
+default = "on"
+choices = [
+  { id = "on", label = "On", set = { "graphics/bloom" = "true" } },
+  { id = "off", label = "Off", set = { "graphics/bloom" = "false" } },
+]
+
+# Cheats are an ordinary page: values the game reads from its settings file.
+[[options.categories]]
+id = "cheats"
+label = "Cheats"
+help = "Test settings in TestGame.ini [cheats]."
+
+[[options.categories.rows]]
+id = "invincible"
+label = "Invincible"
+restart = true
+default = "off"
+choices = [
+  { id = "off", label = "Off", set = { "cheats/invincible" = "false" } },
+  { id = "on", label = "On", set = { "cheats/invincible" = "true" } },
+]
+
+[online]
+label = "Multiplayer"
+description = "Test online setup. The test game only reports what it read; it sends nothing."
+enabled_key = "multiplayer/enabled"
+restart = true
+note = "Changes apply at the next start."
+guide_url = "https://github.com/8bitninja64/recomp-hub"
+
+[online.network]
+key = "multiplayer/network"
+
+[[online.network.choices]]
+id = "lan"
+value = "lan"
+label = "LAN or VPN"
+help = "Players on this network or a private VPN."
+needs = ["firewall"]
+
+[[online.network.choices]]
+id = "steam"
+value = "steam"
+label = "Steam"
+help = "Through the Steam client."
+needs = ["steam"]
+
+[online.address]
+key = "multiplayer/address"
+automatic = "auto"
+vpn_names = ["tailscale", "zerotier", "zt"]
+vpn_ranges = ["100.64.0.0/10"]
+
+[online.name]
+key = "multiplayer/name"
+max_length = 15
+allowed = "letters digits space _ - ."
+
+[[online.ports]]
+protocol = "udp"
+ports = [41000, 41001]
+
+[[online.ports]]
+protocol = "tcp"
+ports = [41002]
+
+[[online.extra]]
+key = "multiplayer/findable"
+label = "Others can find me"
+only_for = "steam"
+
+# Game-specific secrets hidden in diagnostic reports (docs/MANIFEST.md "[diagnostics]"). The
+# test game logs none; this pattern only shows the form (a made-up "TG-XXXX-XXXX" code).
+[diagnostics]
+redact = ['\bTG-[0-9A-Z]{4}-[0-9A-Z]{4}\b']
+
+[[links]]
+label = "Recomp Hub on GitHub"
+url = "https://github.com/8bitninja64/recomp-hub"
+
+[support]
+url = "https://ko-fi.com/"
+label = "Support the developer"
+message = "Example donation link."

@@ -1,0 +1,23 @@
+[package]
+name = "test-game"
+description = "Test fixture: a stand-in 'native port' used to test Recomp Hub's setup, preparation and launch without any game data"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+zip.workspace = true
+
+[dev-dependencies]
+hub-core.workspace = true
+hub-manifest.workspace = true
+hub-mods.workspace = true
+tempfile.workspace = true
+hub-update.workspace = true
+zip.workspace = true
+tar.workspace = true
+flate2.workspace = true
+lzma-rs.workspace = true
+sha2.workspace = true
+serde_json.workspace = true

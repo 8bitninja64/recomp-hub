@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Recomp Hub
+GenericName=Game Launcher
+Comment=Controller-friendly launcher for native PC recompilations
+Exec=recomp-hub
+Icon=io.github._8bitninja64.RecompHub
+Terminal=false
+Categories=Game;
+Keywords=launcher;recompilation;port;controller;

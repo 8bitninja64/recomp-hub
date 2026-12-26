@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Recomp Hub. Checked by tools/package tests and, in CI, by appstreamcli. -->
+<component type="desktop-application">
+  <id>io.github._8bitninja64.RecompHub</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Recomp Hub</name>
+  <summary>Controller-friendly launcher for native PC recompilations</summary>
+  <developer id="io.github._8bitninja64">
+    <name>8bitninja64</name>
+  </developer>
+
+  <description>
+    <p>
+      Recomp Hub is a launcher for native PC ports and static recompilations. A game describes
+      itself in a small manifest next to its program. Recomp Hub then offers first-time setup,
+      verification of the player's own game files, the game's one-time preparation step,
+      settings, mods, updates and diagnostics in one interface that works with a controller.
+    </p>
+    <p>
+      Recomp Hub contains no game data and never downloads any. Each game needs the player's
+      own copy of the original game.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github._8bitninja64.RecompHub.desktop</launchable>
+  <provides>
+    <binary>recomp-hub</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/8bitninja64/recomp-hub</url>
+  <url type="bugtracker">https://github.com/8bitninja64/recomp-hub/issues</url>
+  <url type="vcs-browser">https://github.com/8bitninja64/recomp-hub</url>
+
+  <categories>
+    <category>Game</category>
+  </categories>
+  <keywords>
+    <keyword>launcher</keyword>
+    <keyword>recompilation</keyword>
+    <keyword>controller</keyword>
+  </keywords>
+
+  <supports>
+    <control>gamepad</control>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">400</display_length>
+  </requires>
+
+  <content_rating type="oars-1.1"/>
+</component>

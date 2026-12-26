@@ -1,0 +1,673 @@
+import { Theme, Nav, Focus } from "theme.slint";
+
+// The one focusable control: a rounded button that can also show a value (settings rows) or a
+// selected mark (choices). Enter/Space or controller confirm activate it; arrows move focus.
+// Screen readers get a button with the visible text as its label, the hint as description, the
+// value, and for on/off rows and choices whether it is on.
+export component HubButton inherits Rectangle {
+    in property <string> text;
+    in property <string> value;
+    in property <string> hint;
+    in property <bool> primary;
+    in property <bool> enabled: true;
+    in property <bool> selected;
+    in property <bool> show-check;
+    // An on/off row: -1 not one, 0 off, 1 on (screen readers say "on" / "off").
+    in property <int> toggle: -1;
+    in property <bool> autofocus;
+    // Focus restoration: this button takes the focus when it is created and Focus.restore names it.
+    in property <string> restore-key;
+    // char-wrap for hints that are paths or addresses: they have no spaces to break at and ran
+    // past the button's edge with word-wrap (Game Info, 2026-12-19).
+    in property <TextWrap> hint-wrap: TextWrap.word-wrap;
+    // An entry of the launcher's menu: no plate of its own, marked in the game's style in focus.
+    in property <bool> menu;
+    // In capitals when the game's menus are.
+    in property <bool> capitals: root.menu;
+    // Grid navigation (on-screen keyboard keys): arrows call `nav` instead of moving in a line.
+    in property <bool> grid-nav;
+    // Takes the focus whenever this becomes true (set from Rust, e.g. the keyboard's keys).
+    in property <bool> want-focus;
+    // Takes the focus when it is enabled again (not when it is created).
+    in property <bool> focus-when-enabled;
+    in property <length> text-size: Theme.body;
+    // Space left and right of the text (keyboard keys use less).
+    in property <length> pad-x: 24 * Theme.u;
+    // Space on the left only (room for a picture drawn over the button).
+    in property <length> pad-left: root.pad-x;
+    callback clicked;
+    callback nav(int, int);
+    // The button took the focus (pages show the focused row's help).
+    callback got-focus;
+    out property <bool> focused: fs.has-focus;
+    forward-focus: fs;
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.hint;
+    accessible-value: root.value;
+    accessible-enabled: root.enabled;
+    accessible-checkable: root.show-check || root.toggle >= 0;
+    accessible-checked: root.show-check ? root.selected : root.toggle == 1;
+    accessible-action-default => {
+        if (root.enabled) {
+            // Recorded now: the screen may change in clicked(), before `changed focused` runs.
+            Focus.current = root.restore-key;
+            root.clicked();
+        }
+    }
+
+    min-height: 56 * Theme.u;
+    min-width: 120 * Theme.u;
+    border-radius: 16 * Theme.u * Theme.round;
+    background: root.menu
+        ? (!fs.has-focus ? (ta.has-hover ? Theme.surface-2.transparentize(0.4) : Theme.surface-2.transparentize(1))
+            : Theme.selection == 0 ? Theme.focus-surface
+            : Theme.selection == 1 ? @linear-gradient(90deg, Theme.focus-surface 0%, Theme.focus-surface.transparentize(1) 100%)
+            : Theme.surface-2.transparentize(1))
+        : root.primary
+        ? (root.enabled ? (fs.has-focus ? Theme.accent-focus : Theme.accent) : Theme.surface-2)
+        : (fs.has-focus ? Theme.focus-surface : (ta.has-hover ? Theme.surface-2 : Theme.surface.transparentize(0.08)));
+    border-width: root.menu ? (fs.has-focus && Theme.selection == 0 ? 3 * Theme.u : 0px) : fs.has-focus ? 3 * Theme.u : 1 * Theme.u;
+    border-color: fs.has-focus ? Theme.focus : Theme.text.transparentize(0.86);
+    drop-shadow-blur: fs.has-focus && !root.menu ? 22 * Theme.u : 0;
+    drop-shadow-color: root.menu ? transparent : Theme.accent.transparentize(0.45);
+    opacity: root.enabled ? 1.0 : 0.55;
+    // A slight lift on focus, only when motion is on.
+    transform-scale: fs.has-focus && !Theme.reduced-motion ? 1.02 : 1.0;
+    animate background, border-color, drop-shadow-blur, transform-scale { duration: Theme.anim; easing: ease-out; }
+
+    if root.menu && fs.has-focus && Theme.selection == 1: Rectangle {
+        x: 0;
+        width: 5 * Theme.u;
+        background: Theme.focus;
+        accessible-role: none;
+    }
+    if root.menu && fs.has-focus && Theme.selection == 2: Rectangle {
+        x: root.pad-x;
+        y: parent.height - self.height;
+        width: parent.width - 2 * root.pad-x;
+        height: 3 * Theme.u;
+        background: Theme.focus;
+        accessible-role: none;
+    }
+    HorizontalLayout {
+        padding-left: root.pad-left;
+        padding-right: root.pad-x;
+        padding-top: 8 * Theme.u;
+        padding-bottom: 8 * Theme.u;
+        spacing: 14 * Theme.u;
+        if root.show-check: Rectangle {
+            width: 22 * Theme.u;
+            accessible-role: none;
+            Rectangle {
+                width: 22 * Theme.u;
+                height: 22 * Theme.u;
+                border-radius: 11 * Theme.u;
+                border-width: 2 * Theme.u;
+                border-color: root.selected ? Theme.accent : Theme.muted;
+                Rectangle {
+                    width: 12 * Theme.u;
+                    height: 12 * Theme.u;
+                    border-radius: 6 * Theme.u;
+                    background: root.selected ? Theme.accent : transparent;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2 * Theme.u;
+            Text {
+                text: root.capitals && Theme.capitals ? root.text.to-uppercase() : root.text;
+                font-size: root.text-size;
+                font-weight: root.primary ? 800 : 600;
+                color: root.primary && root.enabled ? Theme.on-accent : Theme.text;
+                horizontal-alignment: root.value == "" && !root.menu && !root.show-check && root.hint == "" ? center : left;
+                // Wrapped, never cut: a label such as "Press again to confirm" next to a value
+                // must stay readable in narrow columns.
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                font-size: Theme.small;
+                color: root.primary && root.enabled ? Theme.on-accent : Theme.muted;
+                wrap: root.hint-wrap;
+                accessible-role: none;
+            }
+        }
+        if root.value != "": Text {
+            text: root.value;
+            font-size: root.text-size;
+            font-weight: 600;
+            color: Theme.accent;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            // Longer (translated) values wrap instead of pushing the button out of its column;
+            // short values keep their width (the label and hint give way first). 128u holds a
+            // long single word such as "Desactivado" (96u split it, 2026-12-19).
+            min-width: min(self.preferred-width, 128 * Theme.u);
+            max-width: 240 * Theme.u;
+            horizontal-stretch: 0;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            fs.focus();
+            // `changed focused` runs later, after clicked() may already have left the screen, so
+            // the button is recorded for focus restoration here.
+            Focus.current = root.restore-key;
+            Nav.sound(1);
+            root.clicked();
+        }
+    }
+
+    fs := FocusScope {
+        enabled: root.enabled;
+        // The TouchArea below focuses the button itself. With Slint's default focus-on-click this
+        // FocusScope (drawn on top) would take the first click to gain focus, and the button would
+        // need a second click.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "+" || event.text == "=")) { Nav.zoom(1); return accept; }
+            if (event.modifiers.control && event.text == "-") { Nav.zoom(-1); return accept; }
+            if (event.modifiers.control && event.text == "0") { Nav.zoom(0); return accept; }
+            if (event.text == Key.Return || event.text == " ") {
+                Nav.sound(1);
+                root.clicked();
+                return accept;
+            }
+            if (root.grid-nav) {
+                if (event.text == Key.LeftArrow) { root.nav(-1, 0); return accept; }
+                if (event.text == Key.RightArrow) { root.nav(1, 0); return accept; }
+                if (event.text == Key.UpArrow) { root.nav(0, -1); return accept; }
+                if (event.text == Key.DownArrow) { root.nav(0, 1); return accept; }
+            }
+            if (event.text == Key.UpArrow || event.text == Key.LeftArrow) {
+                Nav.move(-1);
+                return accept;
+            }
+            if (event.text == Key.DownArrow || event.text == Key.RightArrow) {
+                Nav.move(1);
+                return accept;
+            }
+            if (event.text == Key.Escape || event.text == Key.Backspace) {
+                Nav.back();
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    function report-focus() {
+        Focus.current = root.restore-key;
+        Theme.focus-x = self.absolute-position.x;
+        Theme.focus-y = self.absolute-position.y;
+        Theme.focus-h = self.height;
+        Theme.focus-serial += 1;
+    }
+
+    changed focused => {
+        if (self.focused) {
+            root.report-focus();
+            root.got-focus();
+        }
+    }
+
+    changed enabled => {
+        if (root.enabled && root.focus-when-enabled) {
+            fs.focus();
+        }
+    }
+
+    changed want-focus => {
+        if (root.want-focus && root.enabled) {
+            fs.focus();
+        }
+    }
+
+    // `changed focused` does not run for focus taken while the button is created, and the button
+    // has no position yet then: report it once it is laid out and the screen's entry slide is
+    // over, so scrolling pages and the focus checks see where it is.
+    init-report := Timer {
+        interval: 200ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if (fs.has-focus) {
+                root.report-focus();
+            }
+        }
+    }
+
+    init => {
+        if (!root.enabled) {
+            return;
+        }
+        if ((root.restore-key != "" && root.restore-key == Focus.restore) || (root.autofocus && Focus.restore == "") || root.want-focus) {
+            fs.focus();
+            Focus.current = root.restore-key;
+            init-report.running = true;
+        }
+    }
+}
+
+// A page that scrolls when its content is taller than the window (large interface sizes,
+// small windows): mouse wheel, touch, and it follows the focused control for keyboard and
+// controller users.
+export component ScrollPage inherits Flickable {
+    content-height: max(self.height, content.preferred-height);
+    content-width: self.width;
+    interactive: true;
+    // Slint scrolls a Flickable towards a control that takes the focus. For one that takes it as
+    // the page is created that runs before the layout is known, and left short pages scrolled
+    // with their title cut off. A new page stays at its top until the focused control reports
+    // where it is (HubButton's init-report, 200 ms) or, with none, the timer ends.
+    property <bool> opening: true;
+    changed content-y => {
+        if (root.opening && self.content-y != 0px) {
+            self.content-y = 0px;
+        }
+    }
+    Timer {
+        interval: 300ms;
+        running: root.opening;
+        triggered => { root.opening = false; }
+    }
+    property <int> serial: Theme.focus-serial;
+    changed serial => {
+        root.opening = false;
+        // Only controls inside this page move it (a screen can have a page beside other parts).
+        let left = Theme.focus-x - self.absolute-position.x;
+        if (left < 0px || left >= self.width) {
+            return;
+        }
+        // Focus position relative to this page's visible area.
+        let top = Theme.focus-y - self.absolute-position.y;
+        let margin = 24 * Theme.u;
+        if (top < margin) {
+            self.content-y = min(0px, self.content-y + (margin - top));
+        } else if (top + Theme.focus-h > self.height - margin) {
+            self.content-y = max(self.height - self.content-height, self.content-y - (top + Theme.focus-h - (self.height - margin)));
+        }
+    }
+    content := VerticalLayout {
+        width: root.width;
+        @children
+    }
+    // A thin indicator when there is more to scroll.
+    if root.content-height > root.height + 1px: scroll-thumb := Rectangle {
+        x: root.width - 6 * Theme.u;
+        width: 4 * Theme.u;
+        border-radius: 2 * Theme.u;
+        height: max(30 * Theme.u, root.height * root.height / root.content-height);
+        // It lies in the scrolled content, so the scroll offset is taken out first.
+        y: -root.content-y + (root.height - self.height) * (-root.content-y / max(1px, root.content-height - root.height));
+        background: Theme.text.transparentize(0.6);
+        accessible-role: none;
+    }
+}
+
+// A focusable box for long text (release notes, the diagnostic report, check lists). Down and
+// up (and the controller's directions, which arrive as Tab / Shift+Tab) scroll it; at either end
+// focus moves on to the next control, so it never traps the player. The mouse wheel works too.
+// Screen readers see a region named by `label`.
+export component ScrollBox inherits Rectangle {
+    in property <bool> autofocus;
+    in property <string> label;
+    out property <bool> focused: fs.has-focus;
+    property <length> step: 90 * Theme.u;
+    property <length> lowest: min(0px, fl.height - fl.content-height);
+    property <bool> at-end: fl.content-y <= root.lowest + 1px;
+    property <bool> at-start: fl.content-y >= -1px;
+    forward-focus: fs;
+    accessible-role: region;
+    accessible-label: root.label;
+    min-height: 80 * Theme.u;
+    border-radius: 14 * Theme.u * Theme.round;
+    background: Theme.bg.transparentize(0.35);
+    border-width: fs.has-focus ? 3 * Theme.u : 1 * Theme.u;
+    border-color: fs.has-focus ? Theme.focus : Theme.text.transparentize(0.86);
+    clip: true;
+
+    function scroll-by(delta: length) {
+        fl.content-y = max(root.lowest, min(0px, fl.content-y + delta));
+    }
+
+    fs := FocusScope {
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "+" || event.text == "=")) { Nav.zoom(1); return accept; }
+            if (event.modifiers.control && event.text == "-") { Nav.zoom(-1); return accept; }
+            if (event.modifiers.control && event.text == "0") { Nav.zoom(0); return accept; }
+            if (event.text == Key.Escape || event.text == Key.Backspace) { Nav.back(); return accept; }
+            if (event.text == Key.PageDown) { root.scroll-by(-fl.height * 0.85); return accept; }
+            if (event.text == Key.PageUp) { root.scroll-by(fl.height * 0.85); return accept; }
+            if (event.text == Key.Home) { fl.content-y = 0px; return accept; }
+            if (event.text == Key.End) { fl.content-y = root.lowest; return accept; }
+            if (event.text == Key.DownArrow || event.text == Key.RightArrow || event.text == Key.Tab) {
+                if (!root.at-end) { root.scroll-by(-root.step); return accept; }
+                if (event.text == Key.Tab) { return reject; }
+                Nav.move(1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow || event.text == Key.LeftArrow || event.text == Key.Backtab) {
+                if (!root.at-start) { root.scroll-by(root.step); return accept; }
+                if (event.text == Key.Backtab) { return reject; }
+                Nav.move(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    fl := Flickable {
+        content-height: max(self.height, inner.preferred-height);
+        content-width: self.width;
+        interactive: true;
+        inner := VerticalLayout {
+            width: fl.width;
+            padding: 18 * Theme.u;
+            spacing: 10 * Theme.u;
+            // Short content stays at the top instead of being spread over the box.
+            alignment: start;
+            @children
+        }
+    }
+
+    if fl.content-height > fl.height + 1px: Rectangle {
+        x: root.width - 8 * Theme.u;
+        width: 4 * Theme.u;
+        border-radius: 2 * Theme.u;
+        height: max(30 * Theme.u, fl.height * fl.height / fl.content-height);
+        y: (fl.height - self.height) * (-fl.content-y / max(1px, fl.content-height - fl.height));
+        background: Theme.text.transparentize(0.6);
+        accessible-role: none;
+    }
+
+    changed focused => {
+        if (self.focused) {
+            Focus.current = "";
+            Theme.focus-x = self.absolute-position.x;
+            Theme.focus-y = self.absolute-position.y;
+            Theme.focus-h = self.height;
+            Theme.focus-serial += 1;
+        }
+    }
+
+    init => {
+        if (root.autofocus && Focus.restore == "") {
+            fs.focus();
+        }
+    }
+}
+
+// One line of the installation check: a colored dot (ok / warning / problem), label and detail.
+// The dot's meaning is part of the label screen readers get.
+export component CheckLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> detail;
+    // 0 ok, 1 warning, 2 problem
+    in property <int> level;
+    spacing: 14 * Theme.u;
+    Rectangle {
+        width: 12 * Theme.u;
+        accessible-role: none;
+        Rectangle {
+            y: 8 * Theme.u;
+            width: 12 * Theme.u;
+            height: 12 * Theme.u;
+            border-radius: 6 * Theme.u;
+            background: root.level == 0 ? Theme.ok : root.level == 1 ? Theme.warn : Theme.danger;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2 * Theme.u;
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-weight: 700;
+            wrap: word-wrap;
+            accessible-label: (root.level == 0 ? @tr("OK") : root.level == 1 ? @tr("Warning") : @tr("Problem")) + ": " + root.label;
+        }
+        if root.detail != "": Text { text: root.detail; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+    }
+}
+
+// Status chip: Ready to Play, Setup Required, ... Text with a label for screen readers; changes
+// are announced politely.
+export component StatusPill inherits Rectangle {
+    in property <string> text;
+    // 0 ready, 1 attention, 2 problem, 3 busy
+    in property <int> kind;
+    property <color> tone: kind == 0 ? Theme.ok : kind == 1 ? Theme.warn : kind == 2 ? Theme.danger : Theme.accent;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    accessible-live-region: polite;
+    height: 38 * Theme.u;
+    border-radius: self.height / 2;
+    background: tone.transparentize(0.82);
+    border-width: 1 * Theme.u;
+    border-color: tone.transparentize(0.4);
+    HorizontalLayout {
+        padding-left: 16 * Theme.u;
+        padding-right: 18 * Theme.u;
+        spacing: 10 * Theme.u;
+        alignment: start;
+        Rectangle {
+            width: 10 * Theme.u;
+            accessible-role: none;
+            Rectangle {
+                width: 10 * Theme.u;
+                height: 10 * Theme.u;
+                border-radius: 5 * Theme.u;
+                background: tone;
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: Theme.small;
+            font-weight: 700;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}
+
+// value 0..1, or below 0 for "working, no estimate". The indeterminate bar moves only when motion
+// is on; otherwise it is a still, striped bar with the word "Working".
+export component ProgressBar inherits Rectangle {
+    in property <float> value;
+    in property <string> label;
+    accessible-role: progress-indicator;
+    accessible-label: root.label != "" ? root.label : @tr("Progress");
+    accessible-value: root.value >= 0 ? round(clamp(root.value, 0, 1) * 100) + "%" : @tr("Working");
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.value >= 0 ? 100 : 0;
+    VerticalLayout {
+    spacing: 6 * Theme.u;
+    bar := Rectangle {
+        height: 12 * Theme.u;
+        border-radius: self.height / 2;
+        background: Theme.surface-2;
+        clip: true;
+        if root.value >= 0: Rectangle {
+            x: 0;
+            width: bar.width * clamp(root.value, 0, 1);
+            border-radius: bar.border-radius;
+            background: Theme.accent;
+            animate width { duration: Theme.anim; easing: ease-out; }
+        }
+        if root.value < 0 && !Theme.reduced-motion: Rectangle {
+            width: bar.width * 0.3;
+            border-radius: bar.border-radius;
+            background: Theme.accent;
+            x: (bar.width * 1.3) * (mod(animation-tick() / 1ms, 1600) / 1600) - bar.width * 0.3;
+        }
+        if root.value < 0 && Theme.reduced-motion: HorizontalLayout {
+            spacing: 6 * Theme.u;
+            for i in 24: Rectangle {
+                background: mod(i, 2) == 0 ? Theme.accent : Theme.accent.transparentize(0.6);
+            }
+        }
+    }
+    if root.value < 0 && Theme.reduced-motion: Text {
+        text: @tr("Working");
+        color: Theme.muted;
+        font-size: Theme.small;
+        accessible-role: none;
+    }
+    }
+}
+
+// A face button symbol for the prompt bar, drawn (never copied console artwork): a key cap with
+// its name for the keyboard, a disc with a letter for Xbox and Nintendo pads, a disc with a drawn
+// cross or ring for PlayStation pads. Decorative: the action word beside it is the text. The
+// root sets no accessible role (with `none` on a component's root, every use of it becomes an
+// unnamed node in Slint 1.19); the key cap text inside is hidden instead.
+// A small drawn mark, so it never depends on the system font having a symbol character ("▸"
+// was an empty box with the Windows UI font, 2026-12-19). 0 folder (chevron), 1 diamond,
+// 2 check, 3 up arrow, 4 square, 5 dot.
+export component Mark inherits Rectangle {
+    in property <int> kind;
+    in property <color> tint;
+    width: 14 * Theme.u;
+    height: 14 * Theme.u;
+    if root.kind == 0 || root.kind == 2 || root.kind == 3: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: root.kind == 0 ? "M 3.5 1.5 L 7 5 L 3.5 8.5" : root.kind == 2 ? "M 1.5 5.5 L 4 8 L 8.5 2" : "M 5 9 L 5 1.5 M 1.5 5 L 5 1.5 L 8.5 5";
+        stroke: root.tint;
+        stroke-width: 2 * Theme.u;
+        fill: transparent;
+    }
+    if root.kind == 1: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: "M 5 0.5 L 9.5 5 L 5 9.5 L 0.5 5 Z";
+        fill: root.tint;
+    }
+    if root.kind == 4: Rectangle {
+        width: 10 * Theme.u;
+        height: 10 * Theme.u;
+        border-radius: 2 * Theme.u;
+        background: root.tint;
+    }
+    if root.kind == 5: Rectangle {
+        width: 12 * Theme.u;
+        height: 12 * Theme.u;
+        border-radius: 6 * Theme.u;
+        background: root.tint;
+    }
+}
+
+export component Glyph inherits Rectangle {
+    // 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo
+    in property <int> style;
+    // The back button (else confirm).
+    in property <bool> back;
+    in property <string> label;
+    // Sized from the label: a label inside an `if` does not give its width to the glyph, which
+    // cut "Enter" to "Ent" in a real window (2026-12-19).
+    min-width: root.style == 2 ? 30 * Theme.u : max(30 * Theme.u, label-text.preferred-width + 16 * Theme.u);
+    horizontal-stretch: 0;
+    height: 30 * Theme.u;
+    border-radius: root.style == 0 ? 7 * Theme.u : 15 * Theme.u;
+    background: Theme.text;
+    label-text := Text {
+        visible: root.style != 2;
+        x: 8 * Theme.u;
+        width: parent.width - 16 * Theme.u;
+        height: parent.height;
+        text: root.label;
+        color: Theme.bg;
+        font-size: 14 * Theme.u;
+        font-weight: 800;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    if root.style == 2 && !root.back: Path {
+        width: 14 * Theme.u;
+        height: 14 * Theme.u;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        commands: "M 1 1 L 9 9 M 9 1 L 1 9";
+        stroke: Theme.bg;
+        stroke-width: 2.6 * Theme.u;
+    }
+    if root.style == 2 && root.back: Rectangle {
+        width: 15 * Theme.u;
+        height: 15 * Theme.u;
+        border-radius: self.width / 2;
+        border-width: 2.6 * Theme.u;
+        border-color: Theme.bg;
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.surface.transparentize(0.06);
+    border-radius: 24 * Theme.u * Theme.round;
+    border-width: 1 * Theme.u;
+    border-color: Theme.text.transparentize(0.9);
+    drop-shadow-blur: 40 * Theme.u;
+    drop-shadow-color: #00000060;
+}
+
+export component Heading inherits Text {
+    font-size: Theme.title;
+    font-weight: 800;
+    color: Theme.text;
+    wrap: word-wrap;
+}
+
+export component Body inherits Text {
+    font-size: Theme.body;
+    color: Theme.muted;
+    wrap: word-wrap;
+}
+
+// A looping animation from a sheet of equal frames laid out row by row. Shows the first frame
+// when not `playing` and always with Reduced motion (then nothing asks for a redraw).
+// Decorative: its pictures are hidden from screen readers.
+export component Sprite inherits Rectangle {
+    in property <image> sheet;
+    in property <int> frames: 1;
+    in property <int> columns: 1;
+    // One frame's size in the sheet, in pixels.
+    in property <int> frame-w;
+    in property <int> frame-h;
+    in property <duration> frame-time: 80ms;
+    in property <bool> playing: true;
+    if root.playing && !Theme.reduced-motion: Image {
+        property <int> frame: mod(floor(animation-tick() / root.frame-time), root.frames);
+        width: parent.width;
+        height: parent.height;
+        source: root.sheet;
+        source-clip-x: mod(self.frame, root.columns) * root.frame-w;
+        source-clip-y: floor(self.frame / root.columns) * root.frame-h;
+        source-clip-width: root.frame-w;
+        source-clip-height: root.frame-h;
+        image-fit: contain;
+        accessible-role: none;
+    }
+    if !root.playing || Theme.reduced-motion: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.sheet;
+        source-clip-width: root.frame-w;
+        source-clip-height: root.frame-h;
+        image-fit: contain;
+        accessible-role: none;
+    }
+}

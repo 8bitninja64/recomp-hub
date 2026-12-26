@@ -1,0 +1,35 @@
+# cargo-about configuration: generates THIRD_PARTY_NOTICES.txt for release packages.
+#   cargo about generate --config about.toml --manifest-path apps/recomp-hub/Cargo.toml --output-file THIRD_PARTY_NOTICES.txt about.hbs
+# (--config is needed: with --manifest-path, cargo-about looks for about.toml next to that
+# manifest.) The release workflow installs a pinned cargo-about version. Keep `accepted` the same
+# as the allow-list in deny.toml (a test in tools/package checks it).
+
+accepted = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "CC0-1.0",
+    # The bare GNU name (cargo-about and cargo-deny reject -only/-or-later here); it covers both.
+    "GPL-3.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+
+# Only the platforms Recomp Hub is built for, and only what ships in the program.
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# Use only the license files inside the crates; no network lookups.
+no-clearly-defined = true
+
+# ring's license file holds several licenses; cargo-about's built-in workaround splits it.
+workarounds = ["ring"]

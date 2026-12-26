@@ -1,0 +1,2461 @@
+import { Theme, Nav, Focus } from "theme.slint";
+import { HubButton, Sprite, StatusPill, ProgressBar, Glyph, Mark, Card, Heading, Body, ScrollPage, ScrollBox, CheckLine } from "components.slint";
+export { Theme, Nav, Focus }
+
+// One result of the installation check. level: 0 ok, 1 warning, 2 problem
+export struct CheckRow {
+    label: string,
+    detail: string,
+    level: int,
+}
+
+export struct StepItem {
+    label: string,
+}
+
+export struct ChoiceItem {
+    label: string,
+    description: string,
+}
+
+export struct LinkItem {
+    label: string,
+    detail: string,
+}
+
+// kind: 0 folder, 1 file, 2 "use this folder", 3 up one folder, 4 drive / place
+export struct BrowseRow {
+    label: string,
+    detail: string,
+    kind: int,
+}
+
+// One key of the on-screen keyboard (index: its position in all keys, row by row).
+export struct KeyCap {
+    label: string,
+    index: int,
+    wide: bool,
+    primary: bool,
+}
+
+export struct KeyRow {
+    keys: [KeyCap],
+}
+
+// One row of the Mods screen.
+// style: 0 a kind (heading, description, b1/b2 below), 1 an item (the row itself is a button when
+// `main`; b1/b2 beside it), 2 a sub-heading, 3 a note line.
+// level (colour of `note`): 0 muted, 1 warning, 2 problem, 3 good.
+// focus: the button to focus when the row is created: -1 none, 0 the row, 1 b1, 2 b2.
+export struct ModRow {
+    style: int,
+    title: string,
+    hint: string,
+    value: string,
+    note: string,
+    level: int,
+    main: bool,
+    main-enabled: bool,
+    b1: string,
+    b1-enabled: bool,
+    b2: string,
+    b2-enabled: bool,
+    focus: int,
+}
+
+// One optional component (Settings > Components). tone (colour of `state`): 0 muted, 1 warning,
+// 2 problem, 3 good. action: the main button's text, "" for none.
+export struct ComponentItem {
+    label: string,
+    state: string,
+    tone: int,
+    detail: string,
+    action: string,
+    removable: bool,
+}
+
+// One row of the Recomp Options / Multiplayer page.
+// style: 0 a button (title, hint, value; note below it), 1 a heading (title), 2 a text (title),
+// 3 a note line (note). level (colour of `note`): 0 muted, 1 warning, 2 problem, 3 good.
+// help: shown at the bottom of the page while the button has the focus.
+// focus: focus this button when the row is created.
+export struct PageRow {
+    style: int,
+    title: string,
+    hint: string,
+    value: string,
+    note: string,
+    level: int,
+    help: string,
+    enabled: bool,
+    focus: bool,
+}
+
+component NoteText inherits Text {
+    in property <int> level;
+    color: root.level == 1 ? Theme.warn : root.level == 2 ? Theme.danger : root.level == 3 ? Theme.ok : Theme.muted;
+    font-size: Theme.small;
+    font-weight: root.level == 0 ? 400 : 600;
+    wrap: word-wrap;
+}
+
+// A heading inside a page (a section title).
+component SectionTitle inherits Text {
+    color: Theme.text;
+    font-weight: 800;
+    font-size: Theme.heading;
+    wrap: word-wrap;
+}
+
+component PromptBar inherits HorizontalLayout {
+    in property <int> pad-style;
+    in property <string> confirm-glyph;
+    in property <string> back-glyph;
+    in property <string> footer;
+    spacing: 10 * Theme.u;
+    height: 34 * Theme.u;
+    Glyph { style: root.pad-style; label: root.confirm-glyph; }
+    Text { text: @tr("Select"); color: Theme.text; font-size: Theme.small; vertical-alignment: center; }
+    Rectangle { width: 14 * Theme.u; }
+    Glyph { style: root.pad-style; back: true; label: root.back-glyph; }
+    Text { text: @tr("Back"); color: Theme.text; font-size: Theme.small; vertical-alignment: center; }
+    Rectangle { horizontal-stretch: 1; min-width: 10 * Theme.u; }
+    if root.footer != "": Text { text: root.footer; color: Theme.muted; font-size: Theme.small; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; horizontal-alignment: right; }
+}
+
+component Choices inherits VerticalLayout {
+    in property <[ChoiceItem]> items;
+    in property <int> selected;
+    in property <bool> focus-first;
+    callback choose(int);
+    spacing: 10 * Theme.u;
+    for item[i] in root.items: HubButton {
+        text: item.label;
+        hint: item.description;
+        show-check: true;
+        selected: i == root.selected;
+        autofocus: root.focus-first && (i == root.selected || (root.selected < 0 && i == 0));
+        min-height: 64 * Theme.u;
+        clicked => { root.choose(i); }
+    }
+}
+
+// The game's optional support link (Settings > About and Game Info only): the maintainer's
+// label, a fixed line saying it is voluntary, then the maintainer's message. Pressing it shows
+// the address before anything is opened.
+component SupportBlock inherits VerticalLayout {
+    in property <string> label;
+    in property <string> message;
+    in property <string> restore-key;
+    callback clicked;
+    spacing: 8 * Theme.u;
+    SectionTitle { text: @tr("Support"); }
+    HubButton {
+        text: root.label;
+        restore-key: root.restore-key;
+        clicked => { root.clicked(); }
+    }
+    Text { text: @tr("Voluntary. The game and Recomp Hub work fully without it."); color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+    if root.message != "": Text { text: root.message; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+}
+
+// Recomp Hub's own voluntary support button (Home). Pressing it shows the address and its QR
+// code before anything is opened.
+component CoffeeButton inherits HubButton {
+    text: @tr("Buy me a coffee");
+    text-size: Theme.small;
+    pad-x: 14 * Theme.u;
+    pad-left: 50 * Theme.u;
+    min-height: 48 * Theme.u;
+    restore-key: "home.coffee";
+    // Ko-fi's mug (assets/ko-fi/README.md); its rainbow always plays (still under reduced motion).
+    Sprite {
+        x: 12 * Theme.u;
+        y: (parent.height - self.height) / 2;
+        width: 32 * Theme.u;
+        height: 32 * Theme.u;
+        sheet: @image-url("../../../assets/ko-fi/rainbow-mug.png");
+        frames: 29;
+        columns: 6;
+        frame-w: 72;
+        frame-h: 72;
+        frame-time: 40ms;
+    }
+}
+
+// One entry of the launcher's menu (Rust builds the list from what the game offers).
+export struct MenuItem {
+    key: string,
+    label: string,
+    enabled: bool,
+}
+
+// Compiling shaders ahead of play: progress and its buttons (a setup step, and a page of the
+// launcher). state: 0 not started, 1 running, 2 done, 3 failed.
+component ShaderStep inherits VerticalLayout {
+    in property <int> state;
+    in property <float> progress;
+    in property <string> label;
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> in-setup;
+    in property <bool> can-start: true;
+    callback do-start();
+    callback do-cancel();
+    callback do-next();
+    callback do-back();
+    spacing: 16 * Theme.u;
+    Heading { text: @tr("Compile Shaders"); }
+    Body { text: @tr("Compiling shaders now avoids most of the stutter while playing. It can take several minutes and is optional: without it the game compiles them as you play."); }
+    if root.label != "": Body { text: root.label; }
+    if root.state != 0: ProgressBar { value: root.progress; label: root.text; }
+    if root.text != "": Text {
+        text: root.text;
+        wrap: word-wrap;
+        font-weight: 700;
+        color: root.state == 2 ? Theme.ok : root.state == 3 ? Theme.danger : Theme.text;
+        accessible-live-region: polite;
+    }
+    if root.detail != "": Text {
+        text: root.detail;
+        wrap: word-wrap;
+        color: Theme.muted;
+        font-size: Theme.small;
+        font-family: Theme.mono;
+        max-height: 70 * Theme.u;
+        overflow: elide;
+    }
+    Rectangle { height: 6 * Theme.u; }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 14 * Theme.u;
+        if root.state == 2 && root.in-setup: HubButton { text: @tr("Next"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.do-next(); } }
+        if root.state != 1: HubButton {
+            text: root.state == 0 ? @tr("Compile Shaders") : root.state == 2 ? @tr("Compile Again") : @tr("Try Again");
+            primary: root.state != 2;
+            autofocus: root.state != 2 && root.can-start;
+            enabled: root.can-start;
+            clicked => { root.do-start(); }
+        }
+        if root.state == 1: HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.do-cancel(); } }
+        if root.in-setup && root.state != 1 && root.state != 2: HubButton { text: @tr("Skip"); clicked => { root.do-next(); } }
+        HubButton { text: @tr("Back"); autofocus: !root.in-setup && (root.state == 2 || !root.can-start); enabled: root.state != 1; clicked => { root.do-back(); } }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: root.game-name == "" ? "Recomp Hub" : root.game-name + " - Recomp Hub";
+    icon: root.has-window-icon ? root.window-icon : @image-url("../../../assets/icon/recomp-hub-256.png");
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 640px;
+    min-height: 400px;
+    background: Theme.bg;
+    default-font-size: Theme.body;
+    default-font-family: Theme.font;
+    init => {
+        Theme.window-width = self.width;
+        Theme.window-height = self.height;
+    }
+    changed width => { Theme.window-width = self.width; }
+    changed height => { Theme.window-height = self.height; }
+    // On Windows a window restored without getting the focus stayed blank until the next input
+    // (Slint 1.19): ask for a new frame.
+    changed minimized => { if (!self.minimized) { root.window-restored(); } }
+    callback window-restored();
+
+    // Card padding: narrower in one column.
+    property <length> pad: Theme.compact ? 24 * Theme.u : 40 * Theme.u;
+
+    // 0 home, 1 setup, 2 settings, 3 info, 4 file browser, 5 graphics, 6 updates,
+    // 7 diagnostics, 8 diagnostic report preview, 9 no game, 10 mods, 11 settings page (Recomp
+    // Options, Multiplayer), 12 choice list, 13 text field, 14 confirm step, 15 about,
+    // 16 open-a-link step, 17 third-party licenses, 18 components, 19 compile shaders
+    in-out property <int> screen: 0;
+
+    // A new screen fades in with a short upward slide (off under reduced motion).
+    property <float> enter: 1;
+    property <bool> enter-instant;
+    animate enter { duration: root.enter-instant ? 0ms : Theme.anim; easing: ease-out; }
+    changed screen => {
+        if (!Theme.reduced-motion) {
+            root.enter-instant = true;
+            root.enter = 0;
+            enter-timer.running = true;
+        }
+    }
+    enter-timer := Timer {
+        interval: 10ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.enter-instant = false;
+            root.enter = 1;
+        }
+    }
+
+    // Game
+    in property <string> game-name;
+    in property <string> game-subtitle;
+    in property <string> game-description;
+    in property <image> background-art;
+    in property <bool> has-background;
+    in property <image> logo-art;
+    in property <bool> has-logo;
+    // The game's own icon (manifest artwork.icon) when it loads; else the app icon.
+    in property <image> window-icon;
+    in property <bool> has-window-icon;
+    in property <string> footer;
+    // Prompt bar: 0 keyboard, 1 Xbox, 2 PlayStation, 3 Nintendo
+    in property <int> pad-style;
+    in property <string> confirm-glyph: "Enter";
+    in property <string> back-glyph: "Esc";
+
+    // Home
+    in property <string> status-text;
+    in property <string> status-detail;
+    in property <int> status-kind;
+    in property <string> play-label: @tr("Play");
+    in property <bool> play-enabled: true;
+    in property <bool> has-setup;
+    // The game is not installed yet: only first-time setup is shown, and the launcher opens when
+    // setup is finished.
+    in property <bool> installer;
+    in property <[MenuItem]> menu;
+    callback menu-action(int);
+    in property <bool> playing;
+    // "Update available: v1.2.0", or empty.
+    in property <string> update-notice;
+
+    // A destructive button waiting for its second press ("Press again to confirm"), or empty.
+    in property <string> armed;
+
+    // Updates
+    in property <string> upd-installed;
+    in property <string> upd-latest;
+    in property <string> upd-checked;
+    in property <string> upd-message;
+    in property <string> upd-error;
+    // 0 idle, 1 checking, 2 installing, 3 returning to the previous version
+    in property <int> upd-busy;
+    // "Install v1.2.0" when a release can be installed, else empty.
+    in property <string> upd-install-label;
+    in property <string> upd-release-title;
+    in property <string> upd-release-notes;
+    in property <string> upd-auto-value;
+    in property <bool> upd-auto-on;
+    in property <bool> upd-has-experimental;
+    in property <string> upd-experimental-value;
+    in property <bool> upd-experimental-on;
+    // "Return to v1.1.0" when a previous version is kept, else empty.
+    in property <string> upd-backup-label;
+    in property <string> upd-stage;
+    in property <float> upd-progress;
+    in property <bool> upd-can-cancel;
+
+    // Diagnostics
+    in property <string> diag-summary;
+    in property <[CheckRow]> diag-items;
+    in property <bool> diag-busy;
+    in property <bool> diag-has-issues;
+    in property <bool> diag-has-shaders;
+    in property <string> diag-shader-value;
+    in property <bool> diag-has-cache;
+    in property <bool> diag-has-config;
+    in property <bool> diag-has-settings-backup;
+    in property <bool> diag-has-safe-mode;
+    in property <string> diag-safe-label;
+    in property <string> diag-safe-hint;
+    in property <string> report-text;
+
+    // Mods
+    in property <[ComponentItem]> comp-items;
+    // The component being installed, checked or removed; -1 when none.
+    in property <int> comp-busy: -1;
+    in property <string> comp-stage;
+    in property <float> comp-progress;
+    in property <bool> comp-can-cancel;
+    in property <string> comp-message;
+    in property <[ModRow]> mods-rows;
+    // A button to focus is among the rows (else Back takes the focus).
+    in property <bool> mods-has-focus;
+    // Why nothing can be changed now (the game runs...), or empty.
+    in property <string> mods-blocked;
+    in property <bool> mods-loading;
+    // A change is running: its progress text, and whether it can be cancelled.
+    in property <string> mods-busy-text;
+    in property <bool> mods-busy-cancel;
+    // The result of the last change (level as in ModRow).
+    in property <string> mods-message;
+    in property <int> mods-message-level;
+    // A change waiting for confirmation (title empty: none).
+    in property <string> mods-confirm-title;
+    in property <string> mods-confirm-text;
+    in property <string> mods-confirm-label;
+    // "What the game loaded last time".
+    in property <bool> mods-log-visible;
+    in property <string> mods-log-note;
+    in property <string> mods-log-text;
+
+    // Recomp Options and Multiplayer (screen 11)
+    in property <string> page-title;
+    in property <string> page-text;
+    // Why nothing can be changed now (the game runs...), or empty.
+    in property <string> page-blocked;
+    in property <string> page-message;
+    in property <int> page-message-level;
+    in property <[PageRow]> page-rows;
+    // A row takes the focus (else Back does).
+    in property <bool> page-has-focus;
+    // The focused row's help (set by the rows as they take the focus).
+    in-out property <string> page-help;
+    // Choice list (screen 12)
+    in property <string> pick-title;
+    in property <string> pick-text;
+    in property <[ChoiceItem]> pick-items;
+    in property <int> pick-selected;
+    // Text field (screen 13)
+    in property <string> text-title;
+    in property <string> text-help;
+    in property <string> text-rule;
+    in-out property <string> text-value;
+    // What Save would write (the cleaned text), its level (as NoteText), and whether Save is offered.
+    in property <string> text-preview;
+    in property <int> text-preview-level;
+    in property <bool> text-can-save;
+    // The text field has the focus (the controller's Confirm opens the on-screen keyboard there).
+    in-out property <bool> text-focused;
+    // On-screen keyboard (screen 13): its keys, and the key that has (or gets) the focus.
+    in property <bool> kb-open;
+    in property <[KeyRow]> kb-rows;
+    in-out property <int> kb-focus;
+    // Confirm step (screen 14)
+    in property <string> ask-title;
+    in property <string> ask-text;
+    in property <string> ask-label;
+
+    // Setup
+    in property <[StepItem]> setup-steps;
+    in property <int> setup-index;
+    // 0 welcome, 1 locate, 2 prepare, 3 controller, 4 graphics, 5 finish, 6 install location,
+    // 7 compile shaders
+    in property <int> setup-page;
+    in property <string> welcome-text;
+    in property <string> input-label;
+    in property <string> input-help;
+    in property <string> chosen-path;
+    // 0 nothing chosen, 1 checking, 2 accepted, 3 refused
+    in property <int> verify-state;
+    in property <string> verify-text;
+    in property <float> verify-progress;
+    in property <string> prepare-label;
+    // 0 not started, 1 running, 2 done, 3 failed
+    in property <int> prepare-state;
+    in property <float> prepare-progress;
+    in property <string> prepare-text;
+    in property <string> prepare-detail;
+    in property <[string]> controllers;
+    in property <string> controller-text;
+    in property <[ChoiceItem]> presets;
+    in property <int> selected-preset;
+    in property <string> graphics-text;
+    in property <string> finish-title;
+    in property <string> finish-text;
+    // Setup ended with the game ready to play.
+    in property <bool> finish-ready: true;
+    // Install location: 0 choose, 1 copying, 2 the place cannot be used or the copy failed,
+    // 3 this game is there already
+    in property <int> install-state;
+    in property <string> install-intro;
+    in property <string> install-path;
+    in property <string> install-text;
+    in property <float> install-progress;
+    in property <bool> install-can-portable;
+    in property <bool> install-portable;
+    callback install-browse();
+    callback install-start();
+    callback install-keep();
+    callback install-toggle-portable();
+    // Compile shaders (setup step and screen 19)
+    in property <int> shader-state;
+    in property <float> shader-progress;
+    in property <string> shader-label;
+    in property <string> shader-text;
+    in property <string> shader-detail;
+    in property <bool> shader-can-start: true;
+    callback start-shaders();
+
+    // Settings
+    in property <bool> can-direct-launch;
+    in property <string> direct-launch-value;
+    in property <bool> direct-launch-on;
+    in property <string> while-playing-value;
+    in property <string> reduced-motion-value;
+    in property <bool> reduced-motion-on;
+    in property <string> high-contrast-value;
+    in property <bool> high-contrast-on;
+    in property <string> ui-scale-value;
+    in property <string> language-value;
+    // Theme rows (per game; hidden without a game).
+    in property <bool> has-game-theme;
+    in property <string> theme-value;
+    in property <string> accent-value;
+    in property <string> game-art-value;
+    in property <bool> game-art-on;
+    in property <string> game-art-hint;
+    in property <string> background-value;
+    in property <bool> has-player-background;
+    in property <bool> theme-customized;
+    // Recomp Hub's own support button on Home (the player has not hidden support links).
+    in property <bool> hub-support-visible;
+    in property <bool> has-game-sounds;
+    in property <string> sound-volume-value;
+    in property <string> sounds-hint;
+    in property <string> support-links-value;
+    in property <bool> support-links-on;
+    in property <bool> has-diagnostics;
+
+    // Info
+    in property <[LinkItem]> folders;
+    in property <[LinkItem]> links;
+    // The support link may be shown (Game Info and About).
+    in property <bool> support-visible;
+    in property <string> support-label;
+    in property <string> support-message;
+    in property <string> info-text;
+
+    // About (screen 15)
+    in property <string> about-version;
+    in property <string> about-commit;
+    in property <string> about-platform;
+    in property <string> about-source-url;
+    // Third-party licenses (screen 17): the text, or empty when the file is not in this build.
+    in property <string> notices-text;
+    // Open-a-link step (screen 16)
+    in property <string> link-title;
+    in property <string> link-url;
+    // The same address as a QR code, to open it on a phone.
+    in property <image> link-qr;
+    in property <bool> link-has-qr;
+    // The address is Recomp Hub's own Ko-fi page: Ko-fi's waving bean beside the code.
+    in property <bool> link-kofi;
+
+    // File browser (Rust sends only the visible rows)
+    in property <string> browse-title;
+    in property <string> browse-path;
+    in property <[BrowseRow]> browse-rows;
+    in property <int> browse-selected;
+    in property <int> browse-count;
+    in property <string> browse-hint;
+
+    // No game (also "already open" and other messages that end the session)
+    in property <string> no-game-title;
+    in property <string> no-game-text;
+    in property <bool> no-game-can-browse: true;
+
+    in property <string> toast;
+    // The toast is shown (false: it fades out before Rust clears it).
+    in property <bool> toast-shown;
+
+    callback play();
+    callback open-setup();
+    callback open-settings();
+    callback open-info();
+    callback go-home();
+    callback setup-next();
+    callback setup-back();
+    callback browse-input();
+    callback cancel-task();
+    callback start-prepare();
+    callback select-preset(int);
+    callback apply-preset();
+    // 0 direct launch, 1 while playing, 2 reduced motion, 3 high contrast, 4 interface size,
+    // 5 language, 6 show support links, 7 theme, 8 accent color, 9 game pictures,
+    // 10 choose a background picture, 11 remove it, 12 reset the theme
+    callback setting-action(int);
+    callback open-folder(int);
+    callback open-link(int);
+    callback open-support();
+    callback open-hub-support();
+    callback browse-move(int);
+    callback browse-activate();
+    callback browse-click(int);
+    callback browse-cancel();
+    callback browse-game-folder();
+    callback quit();
+    callback open-updates();
+    callback open-diagnostics();
+    // 0 check, 1 install, 2 skip this version, 3 check automatically, 4 include test versions,
+    // 5 return to the previous version, 6 cancel the install
+    callback update-action(int);
+    // 0 build the report preview, 1 report a problem, 2 clear the shader cache, 3 clear the cache,
+    // 4 reset game settings, 5 restore settings from before Recomp Hub, 6 play in safe mode,
+    // 7 save the diagnostic ZIP
+    callback diag-action(int);
+    // (index, 0 main button / 1 remove / 2 cancel)
+    callback component-action(int, int);
+    // A button of a mods row: (row, 0 the row itself / 1 b1 / 2 b2).
+    callback mods-action(int, int);
+    callback mods-confirm(bool);
+    callback mods-cancel();
+    // A button of the settings page (row index).
+    callback page-action(int);
+    callback pick-choose(int);
+    callback text-edited(string);
+    callback text-save(string);
+    callback ask-answer(bool);
+    // On-screen keyboard: a key (index), and a direction from a key (index, dx, dy).
+    callback kb-press(int);
+    callback kb-nav(int, int, int);
+    callback open-about();
+    callback open-notices();
+    callback open-source();
+    // The open-a-link step's answer: open the address, or go back.
+    callback link-answer(bool);
+
+    // Backdrop: game art (or the theme gradient) under a scrim that keeps text readable. The art
+    // fills the whole window, also on ultrawide screens.
+    Rectangle {
+        accessible-role: none;
+        background: @linear-gradient(140deg, Theme.primary 0%, Theme.bg 72%);
+        if root.has-background && !Theme.high-contrast: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.background-art;
+            image-fit: cover;
+            accessible-role: none;
+        }
+        if !root.has-background && !Theme.high-contrast: Rectangle {
+            x: parent.width * 0.55;
+            y: -parent.height * 0.25;
+            width: parent.height * 1.1;
+            height: parent.height * 1.1;
+            border-radius: self.width / 2;
+            background: @radial-gradient(circle, Theme.accent.transparentize(0.86) 0%, transparent 70%);
+        }
+        // Over game art the scrim is strong wherever Home's text can be (its column is 460u wide
+        // and ends before 46% of a wide window; the whole window in one column):
+        // muted text stays at 4.5:1 even over white art (ui_harness
+        // home_text_is_readable_over_bright_art). The art shows on the right.
+        Rectangle {
+            background: root.screen != 0 ? Theme.bg.transparentize(0.18)
+                : !root.has-background ? @linear-gradient(90deg, Theme.bg.transparentize(0.05) 0%, Theme.bg.transparentize(Theme.compact ? 0.15 : 0.35) 50%, Theme.bg.transparentize(Theme.compact ? 0.4 : 0.8) 100%)
+                : Theme.compact ? @linear-gradient(180deg, Theme.bg.transparentize(0.18) 0%, Theme.bg.transparentize(0.1) 100%)
+                : @linear-gradient(90deg, Theme.bg.transparentize(0.04) 0%, Theme.bg.transparentize(0.14) 47%, Theme.bg.transparentize(0.6) 66%, Theme.bg.transparentize(0.85) 100%);
+            animate background { duration: Theme.anim-slow; }
+        }
+        // The prompt bar at the bottom is drawn over the art too.
+        if root.screen == 0 && root.has-background && !Theme.compact: Rectangle {
+            background: @linear-gradient(180deg, transparent 0%, transparent 80%, Theme.bg.transparentize(0.1) 90%, Theme.bg.transparentize(0.1) 100%);
+        }
+    }
+
+    VerticalLayout {
+        padding-left: Theme.side;
+        padding-right: Theme.side;
+        padding-top: (Theme.compact ? 20 : 36) * Theme.u;
+        padding-bottom: (Theme.compact ? 16 : 28) * Theme.u;
+        spacing: (Theme.compact ? 12 : 18) * Theme.u;
+
+        // The launcher's Home shows the game's logo here instead; its other pages show it small.
+        if root.screen != 0: HorizontalLayout {
+            height: 34 * Theme.u;
+            if !root.installer && root.has-logo && root.screen != 9: Image {
+                source: root.logo-art;
+                image-fit: contain;
+                width: min(300 * Theme.u, self.height * self.source.width / max(1, self.source.height));
+                accessible-label: root.game-name;
+                accessible-role: image;
+            }
+            if !root.installer && !root.has-logo && root.game-name != "" && root.screen != 9: Text {
+                text: root.game-name;
+                color: Theme.text;
+                font-size: Theme.body;
+                font-weight: 800;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.installer || root.game-name == "" || root.screen == 9: Text {
+                text: "RECOMP HUB";
+                color: Theme.text.transparentize(0.25);
+                font-size: Theme.small;
+                font-weight: 800;
+                letter-spacing: 3 * Theme.u;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            // Only with a name: an empty text would be a nameless element for screen readers.
+            if root.installer && root.game-name != "": Text {
+                text: root.game-name;
+                color: Theme.muted;
+                font-size: Theme.small;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        stage := Rectangle {
+            vertical-stretch: 1;
+            accessible-role: none;
+        Rectangle {
+            y: (1 - root.enter) * 8 * Theme.u;
+            width: stage.width;
+            height: stage.height;
+            opacity: root.enter;
+            accessible-role: none;
+        VerticalLayout {
+
+        // ---------------------------------------------------------------- Home
+        if root.screen == 0: HorizontalLayout {
+            vertical-stretch: 1;
+            // The menu column on the left; the support button, if any, on the right.
+            alignment: space-between;
+            VerticalLayout {
+                width: min(stage.width, (Theme.compact ? 600 : 460) * Theme.u);
+                spacing: (Theme.compact ? 8 : 12) * Theme.u;
+                // Everything starts on the menu's left edge (the menu leaves room for the outline of
+                // its focused entry).
+                VerticalLayout {
+                    padding-left: 8 * Theme.u;
+                    spacing: (Theme.compact ? 8 : 12) * Theme.u;
+                    // The game's logo in the top left corner; without one its name.
+                    if root.has-logo: HorizontalLayout {
+                        alignment: start;
+                        logo := Image {
+                            property <length> tall: (Theme.compact ? 84 : 130) * Theme.u;
+                            property <float> ratio: self.source.width / max(1, self.source.height);
+                            source: root.logo-art;
+                            image-fit: contain;
+                            width: min(parent.width, min((Theme.compact ? 360 : 440) * Theme.u, self.tall * self.ratio));
+                            height: self.width / self.ratio;
+                            accessible-label: root.game-name;
+                            accessible-role: image;
+                        }
+                    }
+                    if !root.has-logo: Text {
+                        text: root.game-name;
+                        font-size: Theme.compact ? Theme.title : 42 * Theme.u;
+                        font-weight: 900;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    if root.game-subtitle != "" && !Theme.compact: Text {
+                        text: root.game-subtitle;
+                        font-size: Theme.small;
+                        color: Theme.muted;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        StatusPill { text: root.status-text; kind: root.status-kind; }
+                    }
+                    if root.status-detail != "": Text {
+                        text: root.status-detail;
+                        // Opaque: a translucent text color loses contrast on saturated game themes.
+                        color: Theme.text;
+                        font-size: Theme.small;
+                        wrap: word-wrap;
+                        accessible-live-region: polite;
+                    }
+                }
+                // The menu scrolls when the game offers more than fits; it follows the focus.
+                menu-page := ScrollPage {
+                    vertical-stretch: 1;
+                    min-height: 120 * Theme.u;
+                    VerticalLayout {
+                        // Room for the focus outline (a page clips what is outside it).
+                        padding: 8 * Theme.u;
+                        padding-right: 14 * Theme.u;
+                        spacing: 4 * Theme.u;
+                        alignment: start;
+                        HubButton {
+                            text: root.play-label;
+                            capitals: true;
+                            primary: true;
+                            enabled: root.play-enabled;
+                            autofocus: true;
+                            // Back on Play when the game has ended (it is disabled while playing).
+                            focus-when-enabled: true;
+                            min-height: (Theme.compact ? 60 : 72) * Theme.u;
+                            border-radius: Theme.round < 1 ? 16 * Theme.u * Theme.round : self.height / 2;
+                            text-size: (Theme.compact ? 24 : 28) * Theme.u;
+                            clicked => { root.play(); }
+                        }
+                        // Here and in Settings: the player decides about it when starting the game.
+                        if root.can-direct-launch: HubButton {
+                            text: @tr("Skip the launcher");
+                            // How to come back, once it matters.
+                            hint: root.direct-launch-on ? @tr("When the game is ready, opening Recomp Hub starts it right away. To come back, choose Open Launcher in the game if it has that, or start Recomp Hub with --show-hub.") : "";
+                            value: root.direct-launch-value;
+                            toggle: root.direct-launch-on ? 1 : 0;
+                            min-height: 44 * Theme.u;
+                            text-size: Theme.small;
+                            restore-key: "home.skip";
+                            clicked => { root.setting-action(0); }
+                        }
+                        Rectangle { height: 4 * Theme.u; }
+                        if root.update-notice != "": HubButton {
+                            text: root.update-notice;
+                            min-height: 44 * Theme.u;
+                            text-size: Theme.small;
+                            restore-key: "home.update";
+                            clicked => { root.open-updates(); }
+                        }
+                        for item[i] in root.menu: HubButton {
+                            menu: true;
+                            text: item.label;
+                            enabled: item.enabled;
+                            min-height: 46 * Theme.u;
+                            text-size: 21 * Theme.u;
+                            restore-key: "menu:" + item.key;
+                            clicked => { root.menu-action(i); }
+                        }
+                    }
+                }
+                // Recomp Hub's own pages: smaller, under the game's menu.
+                HorizontalLayout {
+                    padding-left: 8 * Theme.u;
+                    padding-right: 14 * Theme.u;
+                    spacing: 10 * Theme.u;
+                    if root.has-setup: HubButton {
+                        text: @tr("Setup & Repair");
+                        text-size: Theme.small;
+                        pad-x: 12 * Theme.u;
+                        min-height: 48 * Theme.u;
+                        enabled: !root.playing;
+                        restore-key: "home.setup";
+                        clicked => { root.open-setup(); }
+                    }
+                    HubButton {
+                        text: @tr("Game Info");
+                        text-size: Theme.small;
+                        pad-x: 12 * Theme.u;
+                        min-height: 48 * Theme.u;
+                        // Play is disabled while the game runs or an update is installed.
+                        autofocus: !root.play-enabled;
+                        restore-key: "home.info";
+                        clicked => { root.open-info(); }
+                    }
+                    HubButton {
+                        text: @tr("Settings");
+                        text-size: Theme.small;
+                        pad-x: 12 * Theme.u;
+                        min-height: 48 * Theme.u;
+                        restore-key: "home.settings";
+                        clicked => { root.open-settings(); }
+                    }
+                    if Theme.compact && root.hub-support-visible: CoffeeButton {
+                        clicked => { root.open-hub-support(); }
+                    }
+                }
+            }
+            // Wide windows: Recomp Hub's own support button in the bottom right corner.
+            if !Theme.compact && root.hub-support-visible: VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                CoffeeButton {
+                    clicked => { root.open-hub-support(); }
+                }
+            }
+        }
+
+        // --------------------------------------------------------------- Setup
+        if root.screen == 1: HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 40 * Theme.u;
+            // The step list beside the page (wide); in one column a step line tops the page.
+            if !Theme.compact: VerticalLayout {
+                width: 250 * Theme.u;
+                spacing: 6 * Theme.u;
+                padding-top: 24 * Theme.u;
+                Text {
+                    text: @tr("Setup");
+                    font-size: Theme.heading;
+                    font-weight: 800;
+                    color: Theme.text;
+                }
+                Rectangle { height: 10 * Theme.u; }
+                for step[i] in root.setup-steps: HorizontalLayout {
+                    spacing: 14 * Theme.u;
+                    height: 46 * Theme.u;
+                    Rectangle {
+                        width: 30 * Theme.u;
+                        accessible-role: none;
+                        Rectangle {
+                            width: 30 * Theme.u;
+                            height: 30 * Theme.u;
+                            border-radius: 15 * Theme.u;
+                            background: i < root.setup-index ? Theme.ok : i == root.setup-index ? Theme.accent : Theme.surface-2;
+                            Text {
+                                text: i < root.setup-index ? "✓" : (i + 1);
+                                color: i <= root.setup-index ? Theme.bg : Theme.muted;
+                                font-size: Theme.small;
+                                font-weight: 800;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+                    Text {
+                        text: step.label;
+                        vertical-alignment: center;
+                        font-size: Theme.body;
+                        font-weight: i == root.setup-index ? 800 : 500;
+                        color: i == root.setup-index ? Theme.text : Theme.muted;
+                        accessible-label: i < root.setup-index ? @tr("{} (done)", step.label) : i == root.setup-index ? @tr("{} (current step)", step.label) : step.label;
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+            Card {
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 18 * Theme.u;
+                    alignment: start;
+
+                    if Theme.compact && root.setup-index < root.setup-steps.length: Text {
+                        text: @tr("Step {0} of {1}: {2}", root.setup-index + 1, root.setup-steps.length, root.setup-steps[root.setup-index].label);
+                        color: Theme.muted;
+                        font-size: Theme.small;
+                        font-weight: 700;
+                        wrap: word-wrap;
+                    }
+
+                    if root.setup-page == 0: VerticalLayout {
+                        spacing: 18 * Theme.u;
+                        Heading { text: @tr("Welcome to {0}", root.game-name); }
+                        Body { text: root.welcome-text; }
+                        Rectangle { height: 10 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            HubButton { text: @tr("Get Started"); primary: true; autofocus: true; min-width: 220 * Theme.u; clicked => { root.setup-next(); } }
+                            if !root.installer: HubButton { text: @tr("Back to Home"); clicked => { root.go-home(); } }
+                            if root.installer: HubButton { text: @tr("Quit"); clicked => { root.quit(); } }
+                        }
+                    }
+
+                    if root.setup-page == 1: VerticalLayout {
+                        spacing: 16 * Theme.u;
+                        Heading { text: root.input-label; }
+                        Body { text: root.input-help; }
+                        Rectangle {
+                            height: 56 * Theme.u;
+                            border-radius: 12 * Theme.u * Theme.round;
+                            background: Theme.bg.transparentize(0.3);
+                            HorizontalLayout {
+                                padding-left: 18 * Theme.u;
+                                padding-right: 18 * Theme.u;
+                                Text {
+                                    text: root.chosen-path == "" ? @tr("Nothing chosen yet") : root.chosen-path;
+                                    color: root.chosen-path == "" ? Theme.muted : Theme.text;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                        if root.verify-state == 1: ProgressBar { value: root.verify-progress; label: root.verify-text; }
+                        if root.verify-text != "": Text {
+                            text: root.verify-text;
+                            wrap: word-wrap;
+                            font-weight: 600;
+                            color: root.verify-state == 2 ? Theme.ok : root.verify-state == 3 ? Theme.danger : Theme.text;
+                            accessible-live-region: polite;
+                        }
+                        Rectangle { height: 6 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            if root.verify-state != 1: HubButton {
+                                text: root.chosen-path == "" ? @tr("Browse...") : @tr("Choose Again...");
+                                primary: root.verify-state != 2;
+                                autofocus: root.verify-state != 2;
+                                clicked => { root.browse-input(); }
+                            }
+                            if root.verify-state == 1: HubButton { text: @tr("Cancel Check"); autofocus: true; clicked => { root.cancel-task(); } }
+                            if root.verify-state == 2: HubButton { text: @tr("Next"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.setup-next(); } }
+                            HubButton { text: @tr("Back"); enabled: root.verify-state != 1; clicked => { root.setup-back(); } }
+                        }
+                    }
+
+                    if root.setup-page == 2: VerticalLayout {
+                        spacing: 16 * Theme.u;
+                        Heading { text: @tr("Prepare the Game"); }
+                        Body { text: root.prepare-label; }
+                        if root.prepare-state != 0: ProgressBar { value: root.prepare-progress; label: root.prepare-text; }
+                        if root.prepare-text != "": Text {
+                            text: root.prepare-text;
+                            wrap: word-wrap;
+                            font-weight: 700;
+                            color: root.prepare-state == 2 ? Theme.ok : root.prepare-state == 3 ? Theme.danger : Theme.text;
+                            accessible-live-region: polite;
+                        }
+                        if root.prepare-detail != "": Text {
+                            text: root.prepare-detail;
+                            wrap: word-wrap;
+                            color: Theme.muted;
+                            font-size: Theme.small;
+                            font-family: Theme.mono;
+                            max-height: 70 * Theme.u;
+                            overflow: elide;
+                        }
+                        Rectangle { height: 6 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            if root.prepare-state == 0 || root.prepare-state == 3: HubButton {
+                                text: root.prepare-state == 0 ? @tr("Start") : @tr("Try Again");
+                                primary: true;
+                                autofocus: true;
+                                min-width: 200 * Theme.u;
+                                clicked => { root.start-prepare(); }
+                            }
+                            if root.prepare-state == 1: HubButton { text: @tr("Cancel"); autofocus: true; clicked => { root.cancel-task(); } }
+                            if root.prepare-state == 2: HubButton { text: @tr("Next"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.setup-next(); } }
+                            HubButton { text: @tr("Back"); enabled: root.prepare-state != 1; clicked => { root.setup-back(); } }
+                        }
+                    }
+
+                    if root.setup-page == 3: VerticalLayout {
+                        spacing: 16 * Theme.u;
+                        Heading { text: @tr("Controller"); }
+                        Body { text: root.controller-text; }
+                        for name in root.controllers: HorizontalLayout {
+                            spacing: 12 * Theme.u;
+                            // The dot keeps its own width; the name starts right after it.
+                            VerticalLayout { alignment: center; horizontal-stretch: 0; Mark { kind: 5; tint: Theme.ok; } }
+                            Text { text: name; color: Theme.text; font-weight: 600; vertical-alignment: center; horizontal-alignment: left; horizontal-stretch: 1; wrap: word-wrap; }
+                        }
+                        Rectangle { height: 6 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            HubButton { text: @tr("Next"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.setup-next(); } }
+                            HubButton { text: @tr("Back"); clicked => { root.setup-back(); } }
+                        }
+                    }
+
+                    if root.setup-page == 4: VerticalLayout {
+                        spacing: 14 * Theme.u;
+                        Heading { text: @tr("Graphics"); }
+                        Body { text: root.graphics-text; }
+                        Choices {
+                            items: root.presets;
+                            selected: root.selected-preset;
+                            focus-first: true;
+                            choose(i) => { root.select-preset(i); }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            HubButton { text: @tr("Next"); primary: true; min-width: 180 * Theme.u; clicked => { root.setup-next(); } }
+                            HubButton { text: @tr("Back"); clicked => { root.setup-back(); } }
+                        }
+                    }
+
+                    if root.setup-page == 5: VerticalLayout {
+                        spacing: 18 * Theme.u;
+                        Heading { text: root.finish-title; }
+                        Body { text: root.finish-text; }
+                        Rectangle { height: 10 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            if root.finish-ready: HubButton {
+                                text: @tr("Open the Launcher");
+                                primary: true;
+                                autofocus: true;
+                                min-width: 240 * Theme.u;
+                                min-height: 76 * Theme.u;
+                                text-size: 24 * Theme.u;
+                                clicked => { root.go-home(); }
+                            }
+                            if root.finish-ready: HubButton { text: @tr("Play"); min-width: 160 * Theme.u; clicked => { root.play(); } }
+                            if !root.finish-ready: HubButton { text: @tr("Back"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.setup-back(); } }
+                            if !root.finish-ready && root.installer: HubButton { text: @tr("Quit"); clicked => { root.quit(); } }
+                        }
+                    }
+
+                    if root.setup-page == 6: VerticalLayout {
+                        spacing: 16 * Theme.u;
+                        Heading { text: @tr("Choose Where to Install"); }
+                        Body { text: root.install-intro; }
+                        Rectangle {
+                            border-radius: 12 * Theme.u * Theme.round;
+                            background: Theme.bg.transparentize(0.3);
+                            VerticalLayout {
+                                padding: 18 * Theme.u;
+                                Text {
+                                    text: root.install-path == "" ? @tr("Nothing chosen yet") : root.install-path;
+                                    color: root.install-path == "" ? Theme.muted : Theme.text;
+                                    wrap: char-wrap;
+                                }
+                            }
+                        }
+                        if root.install-state == 1: ProgressBar { value: root.install-progress; label: root.install-text; }
+                        if root.install-text != "": Text {
+                            text: root.install-text;
+                            wrap: word-wrap;
+                            font-weight: 600;
+                            color: root.install-state == 2 ? Theme.danger : Theme.text;
+                            accessible-live-region: polite;
+                        }
+                        if root.install-can-portable && root.install-state != 1 && root.install-state != 3: HubButton {
+                            text: @tr("Keep saves in this folder too");
+                            hint: @tr("The game then keeps its saves and settings beside itself instead of in your user folder.");
+                            value: root.install-portable ? @tr("On") : @tr("Off");
+                            toggle: root.install-portable ? 1 : 0;
+                            clicked => { root.install-toggle-portable(); }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            if root.install-state != 1 && root.install-path != "" && root.install-state != 2: HubButton {
+                                text: root.install-state == 3 ? @tr("Use That Copy") : @tr("Install");
+                                primary: true;
+                                autofocus: true;
+                                min-width: 180 * Theme.u;
+                                clicked => { root.install-start(); }
+                            }
+                            if root.install-state != 1: HubButton {
+                                text: @tr("Change Folder...");
+                                autofocus: root.install-path == "" || root.install-state == 2;
+                                restore-key: "setup.install-browse";
+                                clicked => { root.install-browse(); }
+                            }
+                            if root.install-state == 1: HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.cancel-task(); } }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            HubButton { text: @tr("Keep It Where It Is"); enabled: root.install-state != 1; clicked => { root.install-keep(); } }
+                            HubButton { text: @tr("Back"); enabled: root.install-state != 1; clicked => { root.setup-back(); } }
+                        }
+                    }
+
+                    if root.setup-page == 7: ShaderStep {
+                        state: root.shader-state;
+                        progress: root.shader-progress;
+                        label: root.shader-label;
+                        text: root.shader-text;
+                        detail: root.shader-detail;
+                        can-start: root.shader-can-start;
+                        in-setup: true;
+                        do-start => { root.start-shaders(); }
+                        do-cancel => { root.cancel-task(); }
+                        do-next => { root.setup-next(); }
+                        do-back => { root.setup-back(); }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ Settings
+        if root.screen == 2: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 820 * Theme.u;
+                preferred-width: 820 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 12 * Theme.u;
+                    alignment: start;
+                    Heading { text: @tr("Recomp Hub Settings"); }
+                    Rectangle { height: 6 * Theme.u; }
+                    if root.can-direct-launch: HubButton {
+                        text: @tr("Skip the launcher");
+                        hint: @tr("When the game is ready, opening Recomp Hub starts it right away. To come back, choose Open Launcher in the game if it has that, or start Recomp Hub with --show-hub.");
+                        value: root.direct-launch-value;
+                        toggle: root.direct-launch-on ? 1 : 0;
+                        autofocus: true;
+                        clicked => { root.setting-action(0); }
+                    }
+                    HubButton {
+                        text: @tr("While playing");
+                        value: root.while-playing-value;
+                        autofocus: !root.can-direct-launch;
+                        clicked => { root.setting-action(1); }
+                    }
+                    HubButton {
+                        text: @tr("Language");
+                        value: root.language-value;
+                        restore-key: "settings.language";
+                        clicked => { root.setting-action(5); }
+                    }
+                    HubButton { text: @tr("Reduced motion"); value: root.reduced-motion-value; toggle: root.reduced-motion-on ? 1 : 0; clicked => { root.setting-action(2); } }
+                    HubButton { text: @tr("High contrast"); value: root.high-contrast-value; toggle: root.high-contrast-on ? 1 : 0; clicked => { root.setting-action(3); } }
+                    if root.has-game-theme: HubButton {
+                        text: @tr("Theme");
+                        hint: @tr("Recomp Hub's own colors, or the game's. Changes show at once.");
+                        value: root.theme-value;
+                        restore-key: "settings.theme";
+                        clicked => { root.setting-action(7); }
+                    }
+                    if root.has-game-theme: HubButton {
+                        text: @tr("Accent color");
+                        hint: @tr("The color of buttons and highlights. It is adjusted where text would be hard to read.");
+                        value: root.accent-value;
+                        clicked => { root.setting-action(8); }
+                    }
+                    if root.has-game-theme: HubButton {
+                        text: @tr("Game pictures");
+                        hint: root.game-art-hint;
+                        value: root.game-art-value;
+                        toggle: root.game-art-on ? 1 : 0;
+                        clicked => { root.setting-action(9); }
+                    }
+                    if root.has-game-theme: HubButton {
+                        text: @tr("Background picture");
+                        hint: @tr("Your own .png or .jpg picture behind the pages, instead of the game's.");
+                        value: root.background-value;
+                        restore-key: "settings.background";
+                        clicked => { root.setting-action(10); }
+                    }
+                    if root.has-game-theme && root.has-player-background: HubButton {
+                        text: @tr("Remove background picture");
+                        clicked => { root.setting-action(11); }
+                    }
+                    if root.has-game-theme && root.theme-customized: HubButton {
+                        text: @tr("Reset theme");
+                        hint: @tr("Back to the game's colors and pictures.");
+                        clicked => { root.setting-action(12); }
+                    }
+                    if root.has-game-sounds: HubButton {
+                        text: @tr("Interface sounds");
+                        hint: root.sounds-hint;
+                        value: root.sound-volume-value;
+                        restore-key: "settings.sounds";
+                        clicked => { root.setting-action(13); }
+                    }
+                    HubButton {
+                        text: @tr("Interface size");
+                        value: Theme.limited ? @tr("{} (fitted to window)", root.ui-scale-value) : root.ui-scale-value;
+                        hint: @tr("Automatic follows the window's size. Ctrl and + or - also change it, Ctrl and 0 sets Automatic. It never grows beyond what fits the window.");
+                        clicked => { root.setting-action(4); }
+                    }
+                    HubButton {
+                        text: @tr("Show support links");
+                        hint: @tr("Optional links to support Recomp Hub (on the main screen) and the game's developers (in Game Info and About).");
+                        value: root.support-links-value;
+                        toggle: root.support-links-on ? 1 : 0;
+                        clicked => { root.setting-action(6); }
+                    }
+                    if root.has-diagnostics: HubButton {
+                        text: @tr("Diagnostics");
+                        hint: @tr("Check the installation, make a report for a bug report, and repair tools.");
+                        restore-key: "settings.diagnostics";
+                        clicked => { root.open-diagnostics(); }
+                    }
+                    HubButton {
+                        text: @tr("About Recomp Hub");
+                        hint: @tr("Version, license, third-party licenses and source code.");
+                        restore-key: "settings.about";
+                        clicked => { root.open-about(); }
+                    }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        HubButton { text: @tr("Back"); min-width: 180 * Theme.u; clicked => { root.go-home(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ----------------------------------------------------- Compile shaders
+        if root.screen == 19: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                        padding: root.pad;
+                        alignment: start;
+                        ShaderStep {
+                            state: root.shader-state;
+                            progress: root.shader-progress;
+                            label: root.shader-label;
+                            text: root.shader-text;
+                            detail: root.shader-detail;
+                            can-start: root.shader-can-start;
+                            do-start => { root.start-shaders(); }
+                            do-cancel => { root.cancel-task(); }
+                            do-back => { Nav.back(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- Info
+        if root.screen == 3: Card {
+            vertical-stretch: 1;
+            ScrollPage {
+                VerticalLayout {
+                padding: root.pad;
+                spacing: 14 * Theme.u;
+                alignment: start;
+                Heading { text: root.game-name; }
+                Body { text: root.info-text; }
+                HorizontalLayout {
+                    spacing: 28 * Theme.u;
+                    // Two equal columns: the same preferred width, so a long line in one column
+                    // (a translated sentence) wraps instead of pushing the other column narrower.
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        preferred-width: 1px;
+                        spacing: 10 * Theme.u;
+                        alignment: start;
+                        SectionTitle { text: @tr("Folders"); }
+                        for folder[i] in root.folders: HubButton {
+                            text: folder.label;
+                            hint: folder.detail;
+                            hint-wrap: char-wrap;
+                            autofocus: i == 0;
+                            clicked => { root.open-folder(i); }
+                        }
+                        // One column: the links follow the folders.
+                        if Theme.compact: VerticalLayout {
+                            spacing: 10 * Theme.u;
+                            padding-top: 8 * Theme.u;
+                            if root.links.length > 0: SectionTitle { text: @tr("Links"); }
+                            for link[i] in root.links: HubButton {
+                                text: link.label;
+                                hint: link.detail;
+                                hint-wrap: char-wrap;
+                                clicked => { root.open-link(i); }
+                            }
+                            if root.support-visible: SupportBlock {
+                                label: root.support-label;
+                                message: root.support-message;
+                                restore-key: "info.support";
+                                clicked => { root.open-support(); }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                HubButton { text: @tr("Back"); min-width: 180 * Theme.u; clicked => { root.go-home(); } }
+                            }
+                        }
+                    }
+                    if !Theme.compact: VerticalLayout {
+                        horizontal-stretch: 1;
+                        preferred-width: 1px;
+                        spacing: 10 * Theme.u;
+                        alignment: start;
+                        if root.links.length > 0: SectionTitle { text: @tr("Links"); }
+                        for link[i] in root.links: HubButton {
+                            text: link.label;
+                            hint: link.detail;
+                            hint-wrap: char-wrap;
+                            clicked => { root.open-link(i); }
+                        }
+                        if root.support-visible: SupportBlock {
+                            label: root.support-label;
+                            message: root.support-message;
+                            restore-key: "info.support";
+                            clicked => { root.open-support(); }
+                        }
+                        HubButton { text: @tr("Back"); clicked => { root.go-home(); } }
+                    }
+                }
+                }
+            }
+        }
+
+        // -------------------------------------------------------- File browser
+        if root.screen == 4: Card {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: root.pad * 0.8;
+                spacing: 12 * Theme.u;
+                Heading { text: root.browse-title; font-size: Theme.heading; }
+                Text { text: root.browse-path; color: Theme.muted; overflow: elide; }
+                list := Rectangle {
+                    vertical-stretch: 1;
+                    clip: true;
+                    border-radius: 14 * Theme.u * Theme.round;
+                    background: Theme.bg.transparentize(0.35);
+                    border-width: browse-focus.has-focus ? 2 * Theme.u : 0;
+                    border-color: Theme.focus.transparentize(0.5);
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: root.browse-title;
+                    accessible-item-count: root.browse-count;
+                    VerticalLayout {
+                        alignment: start;
+                        padding: 6 * Theme.u;
+                        for row[i] in root.browse-rows: Rectangle {
+                            height: 50 * Theme.u;
+                            border-radius: 10 * Theme.u * Theme.round;
+                            background: i == root.browse-selected ? Theme.selected : row-ta.has-hover ? Theme.surface-2 : transparent;
+                            border-width: i == root.browse-selected ? 2 * Theme.u : 0;
+                            border-color: Theme.focus;
+                            accessible-role: list-item;
+                            accessible-label: row.detail == "" ? row.label : row.label + ", " + row.detail;
+                            accessible-item-selectable: true;
+                            accessible-item-selected: i == root.browse-selected;
+                            accessible-action-default => { root.browse-click(i); }
+                            HorizontalLayout {
+                                padding-left: 16 * Theme.u;
+                                padding-right: 16 * Theme.u;
+                                spacing: 14 * Theme.u;
+                                Rectangle {
+                                    width: 28 * Theme.u;
+                                    accessible-role: none;
+                                    Mark {
+                                        kind: row.kind == 0 ? 0 : row.kind == 1 ? 1 : row.kind == 2 ? 2 : row.kind == 3 ? 3 : 4;
+                                        tint: row.kind == 2 ? Theme.ok : row.kind == 1 ? Theme.accent : Theme.muted;
+                                    }
+                                }
+                                Text {
+                                    text: row.label;
+                                    color: Theme.text;
+                                    font-weight: row.kind == 2 || row.kind == 1 ? 700 : 500;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                    accessible-role: none;
+                                }
+                                Text { text: row.detail; color: Theme.muted; font-size: Theme.small; vertical-alignment: center; accessible-role: none; }
+                            }
+                            row-ta := TouchArea {
+                                clicked => {
+                                    browse-focus.focus();
+                                    root.browse-click(i);
+                                }
+                                scroll-event(e) => {
+                                    root.browse-move(e.delta-y > 0 ? -3 : 3);
+                                    accept
+                                }
+                            }
+                        }
+                    }
+                    browse-focus := FocusScope {
+                        // The rows' TouchAreas focus the list; see HubButton.
+                        focus-on-click: false;
+                        key-pressed(event) => {
+                            if (event.modifiers.control && (event.text == "+" || event.text == "=")) { Nav.zoom(1); return accept; }
+                            if (event.modifiers.control && event.text == "-") { Nav.zoom(-1); return accept; }
+                            if (event.modifiers.control && event.text == "0") { Nav.zoom(0); return accept; }
+                            if (event.text == Key.UpArrow || event.text == Key.Backtab || event.text == Key.LeftArrow) { root.browse-move(-1); return accept; }
+                            if (event.text == Key.DownArrow || event.text == Key.Tab || event.text == Key.RightArrow) { root.browse-move(1); return accept; }
+                            if (event.text == Key.PageUp) { root.browse-move(-8); return accept; }
+                            if (event.text == Key.PageDown) { root.browse-move(8); return accept; }
+                            if (event.text == Key.Home) { root.browse-move(-100000); return accept; }
+                            if (event.text == Key.End) { root.browse-move(100000); return accept; }
+                            if (event.text == Key.Return || event.text == " ") { root.browse-activate(); return accept; }
+                            if (event.text == Key.Escape || event.text == Key.Backspace) { root.browse-cancel(); return accept; }
+                            return reject;
+                        }
+                        init => { self.focus(); }
+                    }
+                }
+                Text { text: root.browse-hint; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+            }
+        }
+
+        // ------------------------------------------------------------ Graphics
+        if root.screen == 5: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 14 * Theme.u;
+                    alignment: start;
+                    Heading { text: @tr("Graphics"); }
+                    Body { text: root.graphics-text; }
+                    Choices {
+                        items: root.presets;
+                        selected: root.selected-preset;
+                        focus-first: true;
+                        choose(i) => { root.select-preset(i); }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 14 * Theme.u;
+                        HubButton { text: @tr("Apply"); primary: true; min-width: 180 * Theme.u; enabled: !root.playing; clicked => { root.apply-preset(); } }
+                        HubButton { text: @tr("Back"); clicked => { Nav.back(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------- Updates
+        if root.screen == 6: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 12 * Theme.u;
+                    alignment: start;
+                    Heading { text: @tr("Updates"); }
+                    Body { text: root.upd-installed; }
+                    if root.upd-latest != "": Body { text: root.upd-latest; }
+                    Body { text: root.upd-checked; }
+                    if root.upd-message != "": Text { text: root.upd-message; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+                    if root.upd-error != "": Text { text: root.upd-error; color: Theme.danger; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+
+                    // Installing or returning to the previous version.
+                    if root.upd-busy >= 2: VerticalLayout {
+                        spacing: 14 * Theme.u;
+                        Rectangle { height: 6 * Theme.u; }
+                        Text { text: root.upd-stage; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+                        ProgressBar { value: root.upd-progress; label: root.upd-stage; }
+                        Body { text: @tr("Recomp Hub keeps your settings, saves and mods. Play is available again when this is finished."); }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            if root.upd-can-cancel: HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.update-action(6); } }
+                            HubButton { text: @tr("Back"); autofocus: !root.upd-can-cancel; clicked => { Nav.back(); } }
+                        }
+                    }
+
+                    if root.upd-busy < 2: VerticalLayout {
+                        spacing: 12 * Theme.u;
+                        if root.upd-busy == 1: VerticalLayout {
+                            spacing: 10 * Theme.u;
+                            Text { text: @tr("Asking GitHub for new versions..."); color: Theme.text; font-weight: 700; wrap: word-wrap; }
+                            ProgressBar { value: -1; label: @tr("Checking for updates"); }
+                        }
+                        if root.upd-install-label != "": VerticalLayout {
+                            spacing: 12 * Theme.u;
+                            Rectangle { height: 6 * Theme.u; }
+                            SectionTitle { text: root.upd-release-title; }
+                            ScrollBox {
+                                // Shorter in one column, so the heading and Install both fit.
+                                height: (Theme.compact ? 140 : 220) * Theme.u;
+                                label: root.upd-release-title;
+                                Text { text: root.upd-release-notes; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 14 * Theme.u;
+                                HubButton {
+                                    text: root.upd-install-label;
+                                    primary: true;
+                                    autofocus: true;
+                                    enabled: root.upd-busy == 0 && !root.playing;
+                                    clicked => { root.update-action(1); }
+                                }
+                                HubButton { text: @tr("Skip this version"); enabled: root.upd-busy == 0; clicked => { root.update-action(2); } }
+                            }
+                        }
+                        Rectangle { height: 6 * Theme.u; }
+                        HubButton {
+                            text: @tr("Check for updates");
+                            primary: root.upd-install-label == "";
+                            // Also when Install is shown but disabled (the game runs).
+                            autofocus: root.upd-install-label == "" || root.playing;
+                            enabled: root.upd-busy == 0;
+                            clicked => { root.update-action(0); }
+                        }
+                        HubButton {
+                            text: @tr("Check automatically");
+                            hint: @tr("Recomp Hub asks GitHub once a day when it opens. Nothing is installed without your choice.");
+                            value: root.upd-auto-value;
+                            toggle: root.upd-auto-on ? 1 : 0;
+                            clicked => { root.update-action(3); }
+                        }
+                        if root.upd-has-experimental: HubButton {
+                            text: @tr("Include test versions");
+                            hint: @tr("Test versions are pre-releases: newer, but less tested.");
+                            value: root.upd-experimental-value;
+                            toggle: root.upd-experimental-on ? 1 : 0;
+                            clicked => { root.update-action(4); }
+                        }
+                        if root.upd-backup-label != "": HubButton {
+                            text: root.armed == "rollback" ? @tr("Press again to confirm") : root.upd-backup-label;
+                            hint: @tr("Puts back the version the last update replaced. Your settings, saves and mods stay.");
+                            enabled: root.upd-busy == 0 && !root.playing;
+                            clicked => { root.update-action(5); }
+                        }
+                        Rectangle { height: 6 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            // Focused while a check runs (every other button is disabled then).
+                            HubButton { text: @tr("Back"); min-width: 180 * Theme.u; autofocus: root.upd-busy == 1; clicked => { Nav.back(); } }
+                        }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ----------------------------------------------------------- Components
+        if root.screen == 18: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 12 * Theme.u;
+                    alignment: start;
+                    Heading { text: @tr("Components"); }
+                    Body { text: @tr("Optional downloads from the addresses the game names. Each is checked against its size and checksum before it is placed in its own folder, with its license file. Recomp Hub never runs a component, and never touches files in those folders that it did not place."); }
+                    if root.comp-message != "": Text { text: root.comp-message; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+                    if root.comp-busy >= 0: VerticalLayout {
+                        spacing: 12 * Theme.u;
+                        Text { text: root.comp-stage; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+                        ProgressBar { value: root.comp-progress; label: root.comp-stage; }
+                        if root.comp-can-cancel: HorizontalLayout {
+                            alignment: start;
+                            HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.component-action(root.comp-busy, 2); } }
+                        }
+                    }
+                    for item[i] in root.comp-items: VerticalLayout {
+                        spacing: 8 * Theme.u;
+                        padding-top: 8 * Theme.u;
+                        SectionTitle { text: item.label; }
+                        Text {
+                            text: item.state;
+                            color: item.tone == 3 ? Theme.ok : item.tone == 2 ? Theme.danger : item.tone == 1 ? Theme.warn : Theme.muted;
+                            font-weight: 700;
+                            wrap: word-wrap;
+                        }
+                        if item.detail != "": Body { text: item.detail; }
+                        if item.action != "" || item.removable: HorizontalLayout {
+                            alignment: start;
+                            spacing: 14 * Theme.u;
+                            if item.action != "": HubButton {
+                                text: root.armed == "component-" + i ? @tr("Press again to confirm") : item.action;
+                                primary: true;
+                                autofocus: i == 0 && root.comp-busy < 0;
+                                enabled: root.comp-busy < 0 && !root.playing;
+                                clicked => { root.component-action(i, 0); }
+                            }
+                            if item.removable: HubButton {
+                                text: root.armed == "component-remove-" + i ? @tr("Press again to confirm") : @tr("Remove");
+                                enabled: root.comp-busy < 0 && !root.playing;
+                                clicked => { root.component-action(i, 1); }
+                            }
+                        }
+                    }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        HubButton { text: @tr("Back"); min-width: 180 * Theme.u; clicked => { Nav.back(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // --------------------------------------------------------- Diagnostics
+        if root.screen == 7: Card {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                padding: root.pad;
+                spacing: 20 * Theme.u;
+                // The check list beside the buttons (wide); in one column it tops the page.
+                if !Theme.compact: VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 12 * Theme.u;
+                    Heading { text: @tr("Diagnostics"); }
+                    Body { text: root.diag-summary; }
+                    ScrollBox {
+                        vertical-stretch: 1;
+                        label: @tr("Installation check");
+                        for item in root.diag-items: CheckLine { label: item.label; detail: item.detail; level: item.level; }
+                    }
+                }
+                ScrollPage {
+                    min-width: Theme.compact ? 0px : 416 * Theme.u;
+                    max-width: Theme.compact ? 100000px : 416 * Theme.u;
+                    horizontal-stretch: Theme.compact ? 1 : 0;
+                    VerticalLayout {
+                    // Room for a focused button's outline, which the page would cut off
+                    // (it grows with the button's width, and one column can be very wide).
+                    padding: max(8 * Theme.u, root.width * 0.012);
+                    spacing: 12 * Theme.u;
+                    alignment: start;
+                    if Theme.compact: VerticalLayout {
+                        spacing: 12 * Theme.u;
+                        Heading { text: @tr("Diagnostics"); }
+                        Body { text: root.diag-summary; }
+                        ScrollBox {
+                            height: 200 * Theme.u;
+                            label: @tr("Installation check");
+                            for item in root.diag-items: CheckLine { label: item.label; detail: item.detail; level: item.level; }
+                        }
+                    }
+                    HubButton {
+                        text: @tr("Save a diagnostic report");
+                        hint: @tr("Shows the report first. Nothing is sent anywhere.");
+                        primary: true;
+                        autofocus: true;
+                        restore-key: "diag.report";
+                        enabled: !root.diag-busy;
+                        clicked => { root.diag-action(0); }
+                    }
+                    if root.diag-has-issues: HubButton {
+                        text: @tr("Report a problem");
+                        hint: @tr("Opens the game's issue page in your web browser.");
+                        clicked => { root.diag-action(1); }
+                    }
+                    if root.diag-has-safe-mode: HubButton {
+                        text: root.diag-safe-label;
+                        hint: root.diag-safe-hint;
+                        enabled: !root.playing && !root.diag-busy;
+                        clicked => { root.diag-action(6); }
+                    }
+                    if root.diag-has-shaders: HubButton {
+                        text: root.armed == "shaders" ? @tr("Press again to confirm") : @tr("Clear shader cache");
+                        value: root.diag-shader-value;
+                        hint: @tr("The game rebuilds shaders while you play; the first minutes may stutter.");
+                        enabled: !root.playing && !root.diag-busy;
+                        clicked => { root.diag-action(2); }
+                    }
+                    if root.diag-has-cache: HubButton {
+                        text: root.armed == "cache" ? @tr("Press again to confirm") : @tr("Clear cache");
+                        hint: @tr("Deletes the game's temporary files. The game makes them again.");
+                        enabled: !root.playing && !root.diag-busy;
+                        clicked => { root.diag-action(3); }
+                    }
+                    if root.diag-has-config: HubButton {
+                        text: root.armed == "reset" ? @tr("Press again to confirm") : @tr("Reset game settings");
+                        hint: @tr("The settings file is renamed and kept, so the game starts with its defaults.");
+                        enabled: !root.playing && !root.diag-busy;
+                        clicked => { root.diag-action(4); }
+                    }
+                    if root.diag-has-settings-backup: HubButton {
+                        text: root.armed == "restore" ? @tr("Press again to confirm") : @tr("Restore settings from before Recomp Hub");
+                        hint: @tr("Puts back the settings file as it was before Recomp Hub first changed it. The current one is kept.");
+                        enabled: !root.playing && !root.diag-busy;
+                        clicked => { root.diag-action(5); }
+                    }
+                    HubButton { text: @tr("Back"); autofocus: root.diag-busy; clicked => { Nav.back(); } }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ Diagnostic report
+        if root.screen == 8: Card {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: root.pad;
+                spacing: 12 * Theme.u;
+                Heading { text: @tr("Diagnostic report"); }
+                Body {
+                    text: @tr("This is the report as it will be saved. Your user name, home folder, addresses and the location of your game files are replaced. The ZIP also holds the game's recomp-hub.toml and the end of its log files, with the same details replaced. Nothing is sent: you decide where to share it.");
+                }
+                ScrollBox {
+                    vertical-stretch: 1;
+                    label: @tr("Diagnostic report");
+                    Text { text: root.report-text; color: Theme.text; font-size: Theme.small; font-family: Theme.mono; wrap: word-wrap; }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 14 * Theme.u;
+                    HubButton { text: @tr("Save ZIP"); primary: true; autofocus: true; min-width: 200 * Theme.u; enabled: !root.diag-busy; clicked => { root.diag-action(7); } }
+                    HubButton { text: @tr("Back"); autofocus: root.diag-busy; clicked => { Nav.back(); } }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- Mods
+        if root.screen == 10: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 980 * Theme.u;
+                preferred-width: 980 * Theme.u;
+                horizontal-stretch: 1;
+                // The card holds one page: a layout gives it a size (two `if` pages directly in
+                // the card left it without one, and nothing showed).
+                VerticalLayout {
+
+                // A change that needs the player's confirmation (it names the mod).
+                if root.mods-confirm-title != "": ScrollPage {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 16 * Theme.u;
+                    alignment: start;
+                    Heading { text: root.mods-confirm-title; }
+                    Body { text: root.mods-confirm-text; }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 14 * Theme.u;
+                        HubButton { text: root.mods-confirm-label; clicked => { root.mods-confirm(true); } }
+                        // Cancel is focused: confirming takes a deliberate move.
+                        HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.mods-confirm(false); } }
+                    }
+                    }
+                }
+
+                if root.mods-confirm-title == "": ScrollPage {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 12 * Theme.u;
+                    alignment: start;
+                    Heading { text: @tr("Mods"); }
+                    Body { text: @tr("Recomp Hub uses the game's own mod system and only adds mods you already have. Changes apply the next time the game starts."); }
+                    if root.mods-blocked != "": Text { text: root.mods-blocked; color: Theme.warn; font-weight: 700; wrap: word-wrap; }
+                    if root.mods-busy-text != "": VerticalLayout {
+                        spacing: 10 * Theme.u;
+                        Text { text: root.mods-busy-text; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+                        ProgressBar { value: -1; label: root.mods-busy-text; }
+                        if root.mods-busy-cancel: HorizontalLayout {
+                            alignment: start;
+                            HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.mods-cancel(); } }
+                        }
+                    }
+                    if root.mods-message != "": NoteText {
+                        text: root.mods-message;
+                        level: root.mods-message-level;
+                        font-size: Theme.body;
+                        font-weight: 700;
+                        accessible-live-region: polite;
+                    }
+                    if root.mods-loading: Body { text: @tr("Reading the mods..."); }
+
+                    for row[i] in root.mods-rows: VerticalLayout {
+                        spacing: 6 * Theme.u;
+                        if row.style == 0: VerticalLayout {
+                            spacing: 8 * Theme.u;
+                            padding-top: 18 * Theme.u;
+                            SectionTitle { text: row.title; }
+                            if row.hint != "": Body { text: row.hint; }
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 14 * Theme.u;
+                                if row.b1 != "": HubButton {
+                                    text: row.b1;
+                                    enabled: row.b1-enabled;
+                                    autofocus: row.focus == 1;
+                                    clicked => { root.mods-action(i, 1); }
+                                }
+                                if row.b2 != "": HubButton {
+                                    text: row.b2;
+                                    enabled: row.b2-enabled;
+                                    autofocus: row.focus == 2;
+                                    clicked => { root.mods-action(i, 2); }
+                                }
+                            }
+                        }
+                        if row.style == 2: VerticalLayout {
+                            spacing: 4 * Theme.u;
+                            padding-top: 10 * Theme.u;
+                            Text { text: row.title; color: Theme.text; font-weight: 800; wrap: word-wrap; }
+                            if row.hint != "": Text { text: row.hint; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+                        }
+                        if row.style == 3: NoteText { text: row.note; level: row.level; }
+                        if row.style == 1: HorizontalLayout {
+                            spacing: 12 * Theme.u;
+                            if row.main: HubButton {
+                                horizontal-stretch: 1;
+                                text: row.title;
+                                hint: row.hint;
+                                value: row.value;
+                                enabled: row.main-enabled;
+                                autofocus: row.focus == 0;
+                                clicked => { root.mods-action(i, 0); }
+                            }
+                            // Shown, not a button (a link, a removed mod, an always-on mod, a switch
+                            // Safe Mode holds: its value is still shown).
+                            if !row.main: Rectangle {
+                                horizontal-stretch: 1;
+                                min-height: 56 * Theme.u;
+                                border-radius: 16 * Theme.u * Theme.round;
+                                background: Theme.surface.transparentize(0.5);
+                                border-width: 1 * Theme.u;
+                                border-color: Theme.text.transparentize(0.9);
+                                accessible-role: AccessibleRole.text;
+                                accessible-label: row.value == "" ? row.title : @tr("{0}: {1}", row.title, row.value);
+                                accessible-description: row.hint;
+                                HorizontalLayout {
+                                    padding-left: 24 * Theme.u;
+                                    padding-right: 24 * Theme.u;
+                                    padding-top: 8 * Theme.u;
+                                    padding-bottom: 8 * Theme.u;
+                                    spacing: 14 * Theme.u;
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 2 * Theme.u;
+                                        alignment: center;
+                                        Text { text: row.title; color: Theme.text; font-weight: 600; wrap: word-wrap; accessible-role: none; }
+                                        if row.hint != "": Text { text: row.hint; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; accessible-role: none; }
+                                    }
+                                    if row.value != "": Text {
+                                        text: row.value;
+                                        font-weight: 600;
+                                        color: Theme.muted;
+                                        vertical-alignment: center;
+                                        accessible-role: none;
+                                    }
+                                }
+                            }
+                            if row.b1 != "": HubButton {
+                                horizontal-stretch: 0;
+                                min-width: 100 * Theme.u;
+                                text: row.b1;
+                                enabled: row.b1-enabled;
+                                autofocus: row.focus == 1;
+                                clicked => { root.mods-action(i, 1); }
+                            }
+                            if row.b2 != "": HubButton {
+                                horizontal-stretch: 0;
+                                min-width: 100 * Theme.u;
+                                text: row.b2;
+                                enabled: row.b2-enabled;
+                                autofocus: row.focus == 2;
+                                clicked => { root.mods-action(i, 2); }
+                            }
+                        }
+                        if row.style == 1 && row.note != "": NoteText {
+                            text: row.note;
+                            level: row.level;
+                        }
+                    }
+
+                    if root.mods-log-visible: VerticalLayout {
+                        spacing: 10 * Theme.u;
+                        padding-top: 18 * Theme.u;
+                        SectionTitle { text: @tr("What the game loaded last time"); }
+                        Body { text: root.mods-log-note; }
+                        if root.mods-log-text != "": ScrollBox {
+                            height: 200 * Theme.u;
+                            label: @tr("The game's mod messages");
+                            Text { text: root.mods-log-text; color: Theme.text; font-size: Theme.small; font-family: Theme.mono; wrap: word-wrap; }
+                        }
+                    }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        HubButton { text: @tr("Back"); min-width: 180 * Theme.u; autofocus: !root.mods-has-focus; clicked => { Nav.back(); } }
+                    }
+                    }
+                }
+                }
+            }
+        }
+
+        // ------------------------------------- Recomp Options / Multiplayer page
+        if root.screen == 11: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 900 * Theme.u;
+                preferred-width: 900 * Theme.u;
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    ScrollPage {
+                        vertical-stretch: 1;
+                        VerticalLayout {
+                        padding: root.pad;
+                        spacing: 12 * Theme.u;
+                        alignment: start;
+                        Heading { text: root.page-title; }
+                        if root.page-text != "": Body { text: root.page-text; }
+                        if root.page-blocked != "": Text { text: root.page-blocked; color: Theme.warn; font-weight: 700; wrap: word-wrap; }
+                        if root.page-message != "": NoteText {
+                            text: root.page-message;
+                            level: root.page-message-level;
+                            font-size: Theme.body;
+                            font-weight: 700;
+                            accessible-live-region: polite;
+                        }
+                        for row[i] in root.page-rows: VerticalLayout {
+                            spacing: 6 * Theme.u;
+                            if row.style == 0: HubButton {
+                                text: row.title;
+                                hint: row.hint;
+                                value: row.value;
+                                enabled: row.enabled;
+                                autofocus: row.focus;
+                                clicked => { root.page-action(i); }
+                                got-focus => { root.page-help = row.help; }
+                            }
+                            if row.style == 0 && row.note != "": NoteText { text: row.note; level: row.level; }
+                            if row.style == 1: VerticalLayout {
+                                padding-top: 12 * Theme.u;
+                                SectionTitle { text: row.title; }
+                            }
+                            if row.style == 2: Body { text: row.title; }
+                            if row.style == 3: NoteText { text: row.note; level: row.level; }
+                        }
+                        Rectangle { height: 6 * Theme.u; }
+                        HorizontalLayout {
+                            alignment: start;
+                            HubButton {
+                                text: @tr("Back");
+                                min-width: 180 * Theme.u;
+                                autofocus: !root.page-has-focus;
+                                clicked => { Nav.back(); }
+                                got-focus => { root.page-help = ""; }
+                            }
+                        }
+                        }
+                    }
+                    // The focused row's help, always visible at the bottom.
+                    if root.page-help != "": Rectangle {
+                        background: Theme.bg.transparentize(0.35);
+                        border-radius: 14 * Theme.u * Theme.round;
+                        HorizontalLayout {
+                            padding: 18 * Theme.u;
+                            padding-left: root.pad;
+                            padding-right: root.pad;
+                            Text { text: root.page-help; color: Theme.text; font-size: Theme.small; wrap: word-wrap; }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- Choice list
+        if root.screen == 12: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 14 * Theme.u;
+                    alignment: start;
+                    Heading { text: root.pick-title; }
+                    if root.pick-text != "": Body { text: root.pick-text; }
+                    Choices {
+                        items: root.pick-items;
+                        selected: root.pick-selected;
+                        focus-first: true;
+                        choose(i) => { root.pick-choose(i); }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        HubButton { text: @tr("Cancel"); min-width: 180 * Theme.u; clicked => { Nav.back(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ----------------------------------------------------------- Text field
+        if root.screen == 13: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 14 * Theme.u;
+                    alignment: start;
+                    Heading { text: root.text-title; }
+                    if root.text-help != "": Body { text: root.text-help; }
+                    Text { text: root.text-rule; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+                    if !root.kb-open: Rectangle {
+                        height: 60 * Theme.u;
+                        border-radius: 14 * Theme.u * Theme.round;
+                        background: Theme.bg.transparentize(0.3);
+                        border-width: field.has-focus ? 3 * Theme.u : 1 * Theme.u;
+                        border-color: field.has-focus ? Theme.focus : Theme.text.transparentize(0.86);
+                        HorizontalLayout {
+                            padding-left: 18 * Theme.u;
+                            padding-right: 18 * Theme.u;
+                            field := TextInput {
+                                text <=> root.text-value;
+                                single-line: true;
+                                font-size: Theme.body;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                accessible-label: root.text-title;
+                                accessible-description: root.text-rule;
+                                // Keys the field does not use: Escape goes back, Down/Up move on.
+                                // Handled here because TextInput itself takes Up/Down (cursor
+                                // moves) before a surrounding FocusScope would see them. The
+                                // controller's directions arrive as Tab / Shift+Tab, which the
+                                // field leaves to focus navigation; its Confirm opens the
+                                // on-screen keyboard (Rust), or with Steam's keyboard arrives as
+                                // Return (Save).
+                                key-pressed(event) => {
+                                    if (event.text == Key.Escape) { Nav.back(); return accept; }
+                                    if (event.text == Key.DownArrow) { Nav.move(1); return accept; }
+                                    if (event.text == Key.UpArrow) { Nav.move(-1); return accept; }
+                                    return reject;
+                                }
+                                edited => { root.text-edited(self.text); }
+                                accepted => { root.text-save(self.text); }
+                                changed has-focus => { root.text-focused = self.has-focus; }
+                                // On Steam Deck, Steam's own keyboard types into the focused field.
+                                init => {
+                                    self.focus();
+                                    root.text-focused = true;
+                                }
+                            }
+                        }
+                    }
+                    // On-screen keyboard: the typed text, then the keys (only characters this
+                    // field allows). Directions move between keys; Done saves, Cancel leaves the
+                    // field as it was.
+                    if root.kb-open: Rectangle {
+                        height: 60 * Theme.u;
+                        border-radius: 14 * Theme.u * Theme.round;
+                        background: Theme.bg.transparentize(0.3);
+                        border-width: 1 * Theme.u;
+                        border-color: Theme.text.transparentize(0.86);
+                        accessible-role: AccessibleRole.text;
+                        accessible-label: @tr("{0}: {1}", root.text-title, root.text-value);
+                        HorizontalLayout {
+                            padding-left: 18 * Theme.u;
+                            padding-right: 18 * Theme.u;
+                            spacing: 1 * Theme.u;
+                            Text {
+                                text: root.text-value;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 0;
+                                accessible-role: none;
+                            }
+                            // The cursor, drawn ("▏" depends on the system font).
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 0;
+                                Rectangle { width: 2 * Theme.u; height: Theme.body * 1.2; background: Theme.text; accessible-role: none; }
+                            }
+                            Rectangle { horizontal-stretch: 1; accessible-role: none; }
+                        }
+                    }
+                    if root.text-preview != "": NoteText {
+                        text: root.text-preview;
+                        level: root.text-preview-level;
+                        font-size: Theme.body;
+                        accessible-live-region: polite;
+                    }
+                    if root.kb-open: Rectangle {
+                        accessible-role: groupbox;
+                        accessible-label: @tr("On-screen keyboard");
+                        VerticalLayout {
+                        spacing: 8 * Theme.u;
+                        for kb-row in root.kb-rows: HorizontalLayout {
+                            alignment: center;
+                            spacing: 8 * Theme.u;
+                            for key in kb-row.keys: HubButton {
+                                text: key.label;
+                                primary: key.primary;
+                                min-width: key.wide ? 120 * Theme.u : 50 * Theme.u;
+                                min-height: 50 * Theme.u;
+                                pad-x: key.wide ? 16 * Theme.u : 6 * Theme.u;
+                                grid-nav: true;
+                                autofocus: key.index == root.kb-focus;
+                                want-focus: key.index == root.kb-focus;
+                                clicked => { root.kb-press(key.index); }
+                                nav(dx, dy) => { root.kb-nav(key.index, dx, dy); }
+                                got-focus => { root.kb-focus = key.index; }
+                            }
+                        }
+                        }
+                    }
+                    Rectangle { height: 6 * Theme.u; }
+                    if !root.kb-open: HorizontalLayout {
+                        alignment: start;
+                        spacing: 14 * Theme.u;
+                        HubButton {
+                            text: @tr("Save");
+                            primary: true;
+                            min-width: 180 * Theme.u;
+                            enabled: root.text-can-save;
+                            clicked => { root.text-save(root.text-value); }
+                        }
+                        HubButton { text: @tr("Cancel"); clicked => { Nav.back(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- Confirm step
+        if root.screen == 14: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 16 * Theme.u;
+                    alignment: start;
+                    Heading { text: root.ask-title; }
+                    Body { text: root.ask-text; }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 14 * Theme.u;
+                        HubButton { text: root.ask-label; clicked => { root.ask-answer(true); } }
+                        // Cancel is focused: confirming takes a deliberate move.
+                        HubButton { text: @tr("Cancel"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.ask-answer(false); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- About
+        if root.screen == 15: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 12 * Theme.u;
+                    alignment: start;
+                    Heading { text: @tr("About Recomp Hub"); }
+                    Body { text: @tr("A launcher for native PC recompilations: it sets up, starts and looks after games from their own folder."); }
+                    VerticalLayout {
+                        spacing: 4 * Theme.u;
+                        Text { text: @tr("Version {}", root.about-version); color: Theme.text; font-weight: 700; wrap: word-wrap; }
+                        Text { text: @tr("Build: {}", root.about-commit); color: Theme.muted; wrap: word-wrap; }
+                        Text { text: @tr("Platform: {}", root.about-platform); color: Theme.muted; wrap: word-wrap; }
+                    }
+                    SectionTitle { text: @tr("License"); }
+                    Body {
+                        text: @tr("Recomp Hub is free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later). You may share and change it under the same license. It comes without any warranty.");
+                    }
+                    HubButton {
+                        text: @tr("Third-party licenses");
+                        hint: @tr("The licenses of the libraries Recomp Hub is built with.");
+                        autofocus: true;
+                        restore-key: "about.notices";
+                        clicked => { root.open-notices(); }
+                    }
+                    if root.about-source-url != "": HubButton {
+                        text: @tr("Source code");
+                        hint: root.about-source-url;
+                        restore-key: "about.source";
+                        clicked => { root.open-source(); }
+                    }
+                    if root.support-visible: SupportBlock {
+                        label: root.support-label;
+                        message: root.support-message;
+                        restore-key: "about.support";
+                        clicked => { root.open-support(); }
+                    }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        HubButton { text: @tr("Back"); min-width: 180 * Theme.u; clicked => { Nav.back(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------ Open-a-link step
+        if root.screen == 16: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad;
+                    spacing: 16 * Theme.u;
+                    alignment: start;
+                    Heading { text: root.link-title; }
+                    Body { text: @tr("This opens the following address in your web browser:"); }
+                    Text { text: root.link-url; color: Theme.text; font-family: Theme.mono; wrap: word-wrap; }
+                    // Black on white in every theme: phone cameras read that best.
+                    if root.link-has-qr: HorizontalLayout {
+                        alignment: start;
+                        spacing: 16 * Theme.u;
+                        Rectangle {
+                            width: 150 * Theme.u;
+                            height: 150 * Theme.u;
+                            background: white;
+                            border-radius: 6 * Theme.u;
+                            Image {
+                                source: root.link-qr;
+                                width: parent.width;
+                                height: parent.height;
+                                image-rendering: pixelated;
+                                accessible-role: image;
+                                accessible-label: @tr("QR code of this address");
+                            }
+                        }
+                        Text {
+                            text: @tr("Or scan this code with your phone to open the page there.");
+                            color: Theme.muted;
+                            font-size: Theme.small;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                        }
+                        if root.link-kofi: Sprite {
+                            width: 124 * Theme.u;
+                            height: 150 * Theme.u;
+                            sheet: @image-url("../../../assets/ko-fi/bean.png");
+                            frames: 25;
+                            columns: 5;
+                            frame-w: 160;
+                            frame-h: 193;
+                        }
+                    }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 14 * Theme.u;
+                        HubButton { text: @tr("Open in your browser"); clicked => { root.link-answer(true); } }
+                        // Back is focused: opening takes a deliberate move.
+                        HubButton { text: @tr("Back"); autofocus: true; min-width: 180 * Theme.u; clicked => { root.link-answer(false); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------ Third-party licenses
+        if root.screen == 17: Card {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: root.pad;
+                spacing: 12 * Theme.u;
+                Heading { text: @tr("Third-party licenses"); }
+                if root.notices-text == "": Body {
+                    text: @tr("The file THIRD_PARTY_NOTICES.txt is not included in this build. The release packages of Recomp Hub have it next to the program.");
+                }
+                if root.notices-text != "": ScrollBox {
+                    vertical-stretch: 1;
+                    autofocus: true;
+                    label: @tr("Third-party licenses");
+                    Text { text: root.notices-text; color: Theme.text; font-size: Theme.small; font-family: Theme.mono; wrap: word-wrap; }
+                }
+                if root.notices-text == "": Rectangle { vertical-stretch: 1; }
+                HorizontalLayout {
+                    alignment: start;
+                    HubButton { text: @tr("Back"); min-width: 180 * Theme.u; autofocus: root.notices-text == ""; clicked => { Nav.back(); } }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------- No game
+        if root.screen == 9: HorizontalLayout {
+            vertical-stretch: 1;
+            alignment: center;
+            Card {
+                max-width: 860 * Theme.u;
+                // Every page has the same width, whatever its content (no card that is only as
+                // wide as its buttons); narrower windows shrink it.
+                preferred-width: 860 * Theme.u;
+                horizontal-stretch: 1;
+                ScrollPage {
+                    VerticalLayout {
+                    padding: root.pad * 1.1;
+                    spacing: 18 * Theme.u;
+                    alignment: start;
+                    Heading { text: root.no-game-title != "" ? root.no-game-title : @tr("No game found"); }
+                    Body { text: root.no-game-text; }
+                    Rectangle { height: 6 * Theme.u; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 14 * Theme.u;
+                        if root.no-game-can-browse: HubButton { text: @tr("Choose Game Folder..."); primary: true; autofocus: true; clicked => { root.browse-game-folder(); } }
+                        HubButton { text: @tr("Quit"); autofocus: !root.no-game-can-browse; clicked => { root.quit(); } }
+                    }
+                    }
+                }
+            }
+        }
+
+        }
+        }
+        }
+
+        PromptBar {
+            pad-style: root.pad-style;
+            confirm-glyph: root.confirm-glyph;
+            back-glyph: root.back-glyph;
+            footer: root.footer;
+        }
+    }
+
+    // Short messages ("Settings applied", "Folder not created yet"): slide in from the bottom,
+    // fade out when their time is up (still under reduced motion). Announced politely.
+    if root.toast != "": toast-box := Rectangle {
+        property <float> t: 0;
+        property <float> shown: root.toast-shown ? 1 : 0;
+        animate t, shown { duration: Theme.anim; easing: ease-out; }
+        y: parent.height - self.height - 90 * Theme.u + (1 - self.t) * 24 * Theme.u;
+        x: (parent.width - self.width) / 2;
+        opacity: min(self.t, self.shown);
+        width: min(parent.width - 80 * Theme.u, toast-text.preferred-width + 56 * Theme.u);
+        height: toast-text.preferred-height + 28 * Theme.u;
+        border-radius: 18 * Theme.u * Theme.round;
+        background: Theme.surface-2;
+        border-width: 1 * Theme.u;
+        border-color: Theme.accent.transparentize(0.4);
+        drop-shadow-blur: 30 * Theme.u;
+        drop-shadow-color: #000000a0;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.toast;
+        accessible-live-region: polite;
+        Timer {
+            interval: 10ms;
+            running: true;
+            triggered => {
+                self.running = false;
+                toast-box.t = 1;
+            }
+        }
+        toast-text := Text {
+            text: root.toast;
+            color: Theme.text;
+            font-weight: 600;
+            wrap: word-wrap;
+            width: parent.width - 56 * Theme.u;
+            horizontal-alignment: center;
+            accessible-role: none;
+        }
+    }
+}

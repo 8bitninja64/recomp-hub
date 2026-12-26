@@ -1,0 +1,45 @@
+[package]
+name = "recomp-hub"
+description = "Recomp Hub: a controller-friendly launcher for native PC recompilations"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+# Shown in Settings > About (opened only when the player presses "Source code").
+repository = "https://github.com/8bitninja64/recomp-hub"
+
+[dependencies]
+hub-core.workspace = true
+hub-manifest.workspace = true
+hub-update.workspace = true
+hub-diagnostics.workspace = true
+hub-mods.workspace = true
+hub-i18n.workspace = true
+# Default features plus, named so they are not lost if defaults are ever turned off:
+# "accessibility" (AccessKit: screen readers see roles and labels) and "renderer-software"
+# (the UI test harness renders layout snapshots with it, see src/ui_harness.rs).
+# "unstable-fontique-012" (the game's font, src/fonts.rs) may change in any minor version of Slint,
+# so the minor version is pinned.
+slint = { version = "~1.19.1", features = ["accessibility", "renderer-software", "unstable-fontique-012"] }
+gilrs = "0.11"
+# Interface sounds (src/sounds.rs): cpal plays them, hound reads WAV files.
+cpal = "0.18"
+hound = "3.5"
+# Frames of a moving background (src/background_anim.rs), decoded off the UI thread. Already in
+# the tree through Slint's image loading; only PNG and JPEG.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+open = "5"
+qrcode = { version = "0.15.0", default-features = false }
+
+[dev-dependencies]
+# Headless Slint platform for the UI test harness (src/ui_harness.rs): element queries for the
+# accessibility check, and the software renderer for layout snapshots. Must be the exact version
+# of the `slint` crate in Cargo.lock (it pins i-slint-core to the same version).
+i-slint-backend-testing = { version = "=1.19.1", features = ["renderer-software"] }
+png = "0.18"
+tempfile.workspace = true
+
+[build-dependencies]
+slint-build = "1.19"
+# The pseudo-locale catalog bundled with the Slint translations is generated from the template.
+hub-i18n.workspace = true

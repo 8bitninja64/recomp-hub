@@ -1,0 +1,44 @@
+[package]
+name = "hub-core"
+description = "Recomp Hub services: game context, setup state, verification, preparation and launching"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+hub-manifest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+crc32fast.workspace = true
+sha2.workspace = true
+# instance.rs: the per-game lock file (released by the OS when the process ends).
+fs4.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = [
+    "Win32_System_SystemInformation",
+    "Win32_Foundation",
+    # net.rs: GetAdaptersAddresses (read-only list of this PC's addresses).
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_NetworkManagement_Ndis",
+    "Win32_Networking_WinSock",
+    # online.rs: is a Steam client process running (process snapshot, read-only).
+    "Win32_System_Diagnostics_ToolHelp",
+    # system.rs: "Show animations" and high contrast (SystemParametersInfoW, read-only).
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Accessibility",
+    # prepare.rs: a Job Object holds the preparation program and everything it starts, so
+    # cancelling ends the whole tree.
+    "Win32_System_JobObjects",
+    "Win32_Security",
+    "Win32_System_Threading",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "package"
+description = "Makes Recomp Hub's release archives (Windows ZIP, Linux tar.gz, AppImage folder) reproducibly, SHA256SUMS and its minisign signature"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+zip.workspace = true
+tar.workspace = true
+flate2.workspace = true
+sha2.workspace = true
+# Signs SHA256SUMS in the release workflow (minisign format, Ed25519 keys without a password).
+minisign = "0.11"
+
+[dev-dependencies]
+tempfile.workspace = true
+roxmltree = "0.21"
+# An independent check that the signatures `package sign` makes are valid minisign signatures.
+minisign-verify.workspace = true

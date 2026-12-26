@@ -1,0 +1,13 @@
+[package]
+name = "hub-i18n"
+description = "Recomp Hub localization: embedded gettext catalogs, plural rules, language detection, tr!/trn!"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+# GetUserDefaultLocaleName (read-only system language).
+windows-sys = { version = "0.61", features = ["Win32_Globalization"] }

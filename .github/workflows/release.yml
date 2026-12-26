@@ -1,0 +1,230 @@
+name: Release
+
+# A tag vX.Y.Z makes a DRAFT GitHub release with the packages; a person reviews and publishes it.
+# "Run workflow" (workflow_dispatch) is a dry run: it builds everything and uploads the files as
+# workflow artifacts only. Nothing is published automatically. See docs/RELEASING.md.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Exact versions of everything this workflow installs.
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_ABOUT_VERSION: "0.7.1"
+  # appimagetool 1.9.1 and the type2 runtime it embeds, both pinned (the SHA-256 values are the
+  # digests GitHub publishes for these release files, and were checked by download).
+  APPIMAGETOOL_URL: "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage"
+  APPIMAGETOOL_SHA256: "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
+  APPIMAGE_RUNTIME_URL: "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
+  APPIMAGE_RUNTIME_SHA256: "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
+
+jobs:
+  version:
+    name: Version check
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
+      - name: Tag, workspace version and changelog agree
+        id: check
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 --locked | jq -r '.packages[] | select(.name == "recomp-hub") | .version')
+          echo "Workspace version: $version"
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "$tag" != "$version" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match the workspace version $version"
+              exit 1
+            fi
+            if ! grep -q "^## \[$version\]" CHANGELOG.md; then
+              echo "::error::CHANGELOG.md has no section '## [$version]'"
+              exit 1
+            fi
+          else
+            echo "Dry run (workflow_dispatch): no tag to check."
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  notices:
+    name: Third-party notices
+    needs: version
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
+      - name: Install cargo-about ${{ env.CARGO_ABOUT_VERSION }}
+        run: cargo install --locked cargo-about --version "$CARGO_ABOUT_VERSION"
+      - name: Generate THIRD_PARTY_NOTICES.txt
+        run: |
+          mkdir -p notices
+          # --config: with --manifest-path, cargo-about would look for about.toml next to that manifest.
+          cargo about generate --config about.toml --manifest-path apps/recomp-hub/Cargo.toml --output-file notices/THIRD_PARTY_NOTICES.txt about.hbs
+          test -s notices/THIRD_PARTY_NOTICES.txt
+          grep -q "Slint" notices/THIRD_PARTY_NOTICES.txt || grep -qi "i-slint-core" notices/THIRD_PARTY_NOTICES.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notices
+          path: notices/THIRD_PARTY_NOTICES.txt
+          if-no-files-found: error
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: [version, notices]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            binary: target/release/recomp-hub.exe
+          # Oldest supported glibc for SteamOS and other distributions.
+          - os: ubuntu-22.04
+            platform: linux
+            binary: target/release/recomp-hub
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      RECOMP_HUB_COMMIT: ${{ github.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev libxkbcommon-dev libfontconfig1-dev libwayland-dev libasound2-dev
+      - name: Test
+        run: cargo test --workspace --locked
+      # `package build` keeps the build machine's folders out of the program and refuses a
+      # program that still names one.
+      - name: Release build
+        run: cargo run --release --locked -q -p package -- build
+      - name: Check the embedded icon, version information and manifest
+        if: runner.os == 'Windows'
+        run: cargo run --release --locked -q -p package -- check-exe "${{ matrix.binary }}" --version "$VERSION"
+      - uses: actions/download-artifact@v4
+        with:
+          name: notices
+          path: notices
+      - name: Package
+        run: |
+          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          cargo run --release --locked -q -p package -- archive --platform "${{ matrix.platform }}" \
+            --binary "${{ matrix.binary }}" --version "$VERSION" \
+            --notices notices/THIRD_PARTY_NOTICES.txt --out-dir dist
+          for f in dist/*.zip dist/*.tar.gz; do
+            if [ -e "$f" ]; then
+              cargo run --release --locked -q -p package -- list "$f"
+            fi
+          done
+      - name: AppImage
+        if: runner.os == 'Linux'
+        run: |
+          cargo run --release --locked -q -p package -- appdir --binary "${{ matrix.binary }}" \
+            --version "$VERSION" --notices notices/THIRD_PARTY_NOTICES.txt --out-dir AppDir
+          curl -fsSL --retry 3 -o appimagetool "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  appimagetool" | sha256sum -c -
+          curl -fsSL --retry 3 -o runtime-x86_64 "$APPIMAGE_RUNTIME_URL"
+          echo "$APPIMAGE_RUNTIME_SHA256  runtime-x86_64" | sha256sum -c -
+          chmod +x appimagetool
+          # AppStream data is validated in CI (ci.yml); --appimage-extract-and-run needs no FUSE.
+          # --runtime-file: use the pinned runtime instead of letting appimagetool download one.
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run --no-appstream --runtime-file runtime-x86_64 \
+            AppDir "dist/recomp-hub-$VERSION-x86_64.AppImage"
+          test -s "dist/recomp-hub-$VERSION-x86_64.AppImage"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  checksums:
+    name: Checksums and signature
+    needs: [version, build]
+    runs-on: ubuntu-22.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS
+        run: |
+          # Built here, without the signing key in the environment (build scripts see the environment).
+          cargo build --locked -q -p package
+          target/debug/package sums dist
+          (cd dist && sha256sum -c SHA256SUMS)
+          for f in "recomp-hub-$VERSION-windows-x64.zip" "recomp-hub-$VERSION-linux-x64.tar.gz" "recomp-hub-$VERSION-x86_64.AppImage"; do
+            grep -q "  $f\$" dist/SHA256SUMS || { echo "::error::$f is missing"; exit 1; }
+          done
+      - name: Signature (only when the signing key secret exists)
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+          MINISIGN_PUBLIC_KEY: ${{ vars.MINISIGN_PUBLIC_KEY }}
+        run: |
+          if [ -z "$MINISIGN_SECRET_KEY" ]; then
+            echo "::warning::MINISIGN_SECRET_KEY is not set: this release is UNSIGNED (no SHA256SUMS.minisig)."
+            exit 0
+          fi
+          if [ -z "$MINISIGN_PUBLIC_KEY" ]; then
+            echo "::warning::vars.MINISIGN_PUBLIC_KEY is not set: the signature is checked only against the signing key's own public key."
+          fi
+          # Reads the key from MINISIGN_SECRET_KEY (never from the command line), verifies the
+          # signature before naming it SHA256SUMS.minisig, and fails if the key does not belong to
+          # MINISIGN_PUBLIC_KEY. Tested in tools/package.
+          target/debug/package sign dist/SHA256SUMS --trusted-comment "Recomp Hub $VERSION SHA256SUMS" --public-key "$MINISIGN_PUBLIC_KEY"
+          test -s dist/SHA256SUMS.minisig
+      - name: Release notes from CHANGELOG.md
+        run: |
+          section="$VERSION"
+          grep -q "^## \[$section\]" CHANGELOG.md || section="Unreleased"
+          awk -v s="## [$section]" 'index($0, s) == 1 { on = 1; next } on && /^## / { exit } on { print }' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+          echo "Notes from section [$section]:"; cat release-notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.VERSION }}
+          path: |
+            dist/*
+            release-notes.md
+          if-no-files-found: error
+
+  draft-release:
+    name: Draft GitHub release
+    if: github.event_name == 'push'
+    needs: [version, checksums]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-${{ env.VERSION }}
+          path: release
+      - name: Create the draft (a person publishes it)
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/dist/* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Recomp Hub $VERSION" --notes-file release/release-notes.md

@@ -1,0 +1,31 @@
+THIRD-PARTY NOTICES FOR RECOMP HUB
+==================================
+
+Recomp Hub is free software under the GNU General Public License, version 3 or (at your option)
+any later version (GPL-3.0-or-later). See LICENSE next to this file.
+
+Recomp Hub contains the open-source components listed below. Each is used under the license
+shown, and the full license text follows its list of components.
+
+Fonts: Recomp Hub contains no font files. Text is drawn with the fonts installed on the
+system.
+
+Overview
+--------
+{{#each overview}}
+{{{name}}} ({{id}}): {{count}} component(s)
+{{/each}}
+
+{{#each licenses}}
+================================================================================
+{{{name}}} ({{id}})
+================================================================================
+
+Used by:
+{{#each used_by}}
+  - {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} <{{{crate.repository}}}>{{/if}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}

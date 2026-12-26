@@ -1,0 +1,118 @@
+# Template manifest for any native port. Copy it next to your game's executable as recomp-hub.toml
+# and change what applies; delete what does not. Specification: docs/MANIFEST.md.
+
+schema = 1
+
+[game]
+id = "my-game"                     # lower case, digits, '-' or '_'
+name = "My Game"
+platform = "Nintendo 64"           # shown on the home screen
+version = "1.0.0"
+description = "Native PC port. Bring your own copy of the game."
+
+[launch]
+args = ["{input:rom}"]             # placeholders: {game_dir} {data} {input:<id>} ...
+supports_direct_launch = true      # the game also starts without Recomp Hub
+
+[launch.windows]
+program = ["MyGame.exe"]
+
+[launch.linux]
+program = ["MyGame.AppImage", "MyGame"]
+
+[paths]
+data.windows = "{appdata}/MyGame"
+data.linux = "{xdg_data}/MyGame"
+saves = "{data}/saves"
+logs = "{data}/logs"
+
+# Let players choose where the game goes: setup copies this folder there.
+# [install]
+# folder = "My Game"
+
+[[inputs]]
+id = "rom"
+label = "Your My Game ROM (.z64)"
+help = "The game reads it from where it is; it is never copied or uploaded."
+kinds = ["file"]
+extensions = ["z64", "n64", "v64"]
+
+# A known good dump: setup then says "Recognized". Add require_known = true to refuse others.
+# [[inputs.known]]
+# name = "USA"
+# size = 33554432
+# sha256 = "..."
+
+# The game's own one-time preparation step, if it has one (omit otherwise):
+# [prepare]
+# args = ["--prepare", "{input:rom}"]
+# label = "Preparing the game"
+# done = ["{data}/prepared.stamp"]
+
+[theme]
+primary = "#2B3A55"
+accent = "#7FB2FF"
+# corners = "square"               # "round" or "square", like your game's menus
+# selection = "bar"                # "plate", "bar" or "underline"
+# capitals = true
+
+# Pictures and a font your program makes from the player's files (never ship the game's own).
+# [artwork.prepared]
+# background = "{data}/launcher/background.png"
+# logo = "{data}/launcher/logo.png"
+# font = "{data}/launcher/menu.ttf"
+
+[features]
+first_time_setup = true
+# mods = true                      # needs paths.mods and a [mods] section (below)
+
+# The game's own mod system, if it has one (docs/MANIFEST.md "[mods]"). Describe where the game
+# looks for mods and how it switches them; Recomp Hub never invents a mod format.
+# [mods]
+# log_prefix = "[mods] "           # lines of the game's log about mods start with this
+#
+# [[mods.kinds]]
+# id = "files"
+# label = "File mods"
+# folder = "files"                 # below paths.mods (e.g. paths.mods = "{data}/mods")
+# entries = ["folder", "zip"]      # "folder", "zip" and/or "file"
+# order = "alphabetical"           # or "none"
+# conflicts = true                 # report files two enabled folder mods both change
+# switch = "mods/enabled"          # optional section/key in paths.config for all of them
+# toggle = "ini"                   # "ini", "move" or "none"
+# ini = { file = "mods.ini", key = "enabled", on = "true", off = "false" }
+
+# "Compile Shaders", if your program can fill its shader cache without playing (also set
+# shader_preparation = true in [features]).
+# [shaders]
+# cache = "{data}/cache/shaders"
+# [shaders.prepare]
+# args = ["--compile-shaders"]
+# label = "About five minutes."
+
+# Your game's own settings as rows of choices; each category is an entry of the launcher's menu
+# (Display, Graphics, Sound, Cheats...), written into paths.config (the
+# same keys your in-game menu uses, with the exact values your game writes back). Needs
+# paths.config, e.g. config = "{game_dir}/MyGame.ini" in [paths] above.
+# [options]
+# format = "ini"
+# reset = true                     # "Reset to defaults" per category (uses each row's default)
+#
+# [[options.categories]]
+# id = "display"
+# label = "Display"
+#
+# [[options.categories.rows]]
+# id = "frame_rate"
+# label = "Frame rate limit"
+# default = "60"
+# choices = [
+#   { id = "30", label = "30 (original)", set = { "display/frame_rate_limit" = "30" } },
+#   { id = "60", label = "60", set = { "display/frame_rate_limit" = "60" } },
+# ]
+
+# Online setup page, if the game has multiplayer settings in its config (also set
+# multiplayer = true in [features]). Recomp Hub only edits these keys; it never opens ports.
+# [online]
+# enabled_key = "multiplayer/enabled"
+# note = "Changes apply at the next start."

@@ -1,0 +1,20 @@
+/target/
+**/*.rs.bk
+# Never commit game data or player files
+*.iso
+*.xex
+*.xbe
+*.z64
+*.n64
+*.v64
+*.rvz
+*.wbfs
+*.gcm
+*.bin
+*.cue
+*.chd
+*.pkg
+recomp-hub-data/
+*.recomp-hub-backup
+# Local test game folders
+/local/

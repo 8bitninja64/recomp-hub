@@ -1,0 +1,27 @@
+[package]
+name = "hub-update"
+description = "Recomp Hub game updates: GitHub releases, verified downloads, safe archive extraction, transactional install and rollback"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+hub-manifest.workspace = true
+hub-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+ureq.workspace = true
+rustls.workspace = true
+minisign-verify.workspace = true
+zip.workspace = true
+tar.workspace = true
+lzma-rs.workspace = true
+flate2.workspace = true
+fs4.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+minisign = "0.11"

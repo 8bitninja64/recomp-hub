@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Exact versions of the tools CI installs.
+  RUST_TOOLCHAIN: "1.100.1"
+  CARGO_DENY_VERSION: "0.18.2"
+
+jobs:
+  build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        shell: bash
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy
+          rustup default "$RUST_TOOLCHAIN"
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev libxkbcommon-dev libfontconfig1-dev libwayland-dev libasound2-dev
+      - name: Build
+        run: cargo build --workspace --locked
+      # Includes the i18n catalog check (tools/i18n), the icon check (tools/make-icons) and the
+      # packaging tests (tools/package).
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # No `cargo fmt --check`: the tree is not rustfmt-formatted (checked in Phase 5), and the
+      # codebase is not reformatted in that phase. See docs/PHASE5_DESIGN.md.
+      # `package build` keeps the build machine's folders out of the program and refuses a
+      # program that still names one.
+      - name: Release build
+        run: cargo run --release --locked -q -p package -- build
+      - name: Check the embedded icon, version information and manifest
+        if: runner.os == 'Windows'
+        run: cargo run --locked -q -p package -- check-exe target/release/recomp-hub.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recomp-hub-${{ runner.os }}
+          path: |
+            target/release/recomp-hub
+            target/release/recomp-hub.exe
+          if-no-files-found: ignore
+
+  licenses:
+    name: Dependency licenses
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust ${{ env.RUST_TOOLCHAIN }}
+        run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal && rustup default "$RUST_TOOLCHAIN"
+      - name: Install cargo-deny ${{ env.CARGO_DENY_VERSION }}
+        run: cargo install --locked cargo-deny --version "$CARGO_DENY_VERSION"
+      - name: cargo deny check licenses
+        run: cargo deny check licenses
+
+  linux-metadata:
+    name: Linux desktop file and AppStream data
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install validators (exact versions)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y appstream=1.0.2-1build6 desktop-file-utils=0.27-2build1
+      - name: desktop-file-validate
+        run: desktop-file-validate packaging/linux/io.github._8bitninja64.RecompHub.desktop
+      - name: appstreamcli validate
+        run: |
+          # appstreamcli's exit code is not reliable for parse errors, so check its verdict too.
+          out=$(appstreamcli validate --no-net packaging/linux/io.github._8bitninja64.RecompHub.metainfo.xml 2>&1) || { echo "$out"; exit 1; }
+          echo "$out"
+          echo "$out" | grep -q "Validation was successful"

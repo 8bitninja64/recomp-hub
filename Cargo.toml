@@ -1,0 +1,68 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/hub-manifest",
+    "crates/hub-core",
+    "crates/hub-update",
+    "crates/hub-diagnostics",
+    "crates/hub-mods",
+    "crates/hub-i18n",
+    "apps/recomp-hub",
+    "tools/i18n",
+    "tools/test-game",
+    "tools/make-icons",
+    "tools/package",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+rust-version = "1.88"
+
+[workspace.dependencies]
+hub-manifest = { path = "crates/hub-manifest" }
+hub-core = { path = "crates/hub-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+thiserror = "2"
+crc32fast = "1.5"
+sha2 = "0.11"
+tempfile = "3"
+hub-update = { path = "crates/hub-update" }
+hub-diagnostics = { path = "crates/hub-diagnostics" }
+hub-mods = { path = "crates/hub-mods" }
+hub-i18n = { path = "crates/hub-i18n" }
+# HTTPS with rustls and the ring provider (no C toolchain beyond cc, no OpenSSL at run time).
+ureq = { version = "3.1", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+minisign-verify = "0.3"
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+tar = { version = "0.4", default-features = false }
+lzma-rs = "0.3"
+flate2 = "1"
+fs4 = "1"
+libc = "0.2"
+# Manifest [diagnostics] redact patterns: linear-time matching, compiled with size limits.
+regex = "1.13"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = 3
+
+# The UI harness renders layout snapshots with Slint's software renderer in test builds; unoptimized
+# it takes minutes. These packages are optimized in dev/test builds too (no effect on behaviour).
+[profile.dev.package.i-slint-renderer-software]
+opt-level = 3
+[profile.dev.package.i-slint-core]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3

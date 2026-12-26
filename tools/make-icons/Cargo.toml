@@ -1,0 +1,11 @@
+[package]
+name = "make-icons"
+description = "Renders assets/icon/recomp-hub.svg into the committed PNG sizes and the multi-size Windows .ico"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+# No text, fonts or raster images are needed for the icon: keep resvg minimal.
+resvg = { version = "0.49", default-features = false }
