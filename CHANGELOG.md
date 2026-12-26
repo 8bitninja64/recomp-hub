@@ -4,15 +4,24 @@ All notable changes to Recomp Hub are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-No version has been released yet. The phases below were developed before the first release; they
-will be part of it. The release workflow uses the section whose heading is the released version
+The release workflow uses the section whose heading is the released version
 (`## [x.y.z] - YYYY-MM-DD`), so rename `[Unreleased]` when making a release (docs/RELEASING.md).
 
 ## [Unreleased]
 
-Phase 5: polish and distribution.
+## [0.1.0] - 2026-12-26
 
-### Added
+First public release, a **preview**. Not yet tried with physical controllers, on a Steam Deck or
+on SteamOS; the German, French, Spanish and Italian translations are machine-drafted and not yet
+reviewed by native speakers; and this release is not signed (check the files against
+`SHA256SUMS`). What has and has not been checked is in
+[docs/STATUS.md](https://github.com/8bitninja64/recomp-hub/blob/main/docs/STATUS.md).
+
+It contains the five development phases below.
+
+### Phase 5: polish and distribution
+
+#### Added
 
 - "Buy me a coffee" on the main screen: Recomp Hub's own voluntary Ko-fi link, hidden with
   Settings > Show support links (now always offered). Every "open this address" step also shows
@@ -61,7 +70,7 @@ Phase 5: polish and distribution.
   pseudo-locale, and an accessibility and focus check.
 - This changelog.
 
-### Changed
+#### Changed
 
 - Reduced motion starts off on a first run; it is no longer taken from Windows "Show
   animations", which stopped every animation on PCs set for speed. High contrast is still taken
@@ -71,13 +80,13 @@ Phase 5: polish and distribution.
   left, the artwork, and the game's settings pages, Multiplayer, Mods, Compile Shaders and Updates
   as its menu. They are no longer under Settings.
 
-### Fixed
+#### Fixed
 
 - The Mods screen's worker threads write to the Recomp Hub log.
 
-## Phase 4 - 2026-12-16 (not released)
+### Phase 4
 
-### Added
+#### Added
 
 - Manifest `[options]` and `[online]` sections with strict validation: one key per row,
   plain-ASCII values, no case-variant keys or sections, https-only links, and a settings file of
@@ -89,15 +98,15 @@ Phase 5: polish and distribution.
 - `paths.config_appimage` / `paths.mods_appimage` for games shipped as AppImage.
 - Settings > Recomp Options and Settings > Multiplayer screens.
 
-### Changed
+#### Changed
 
 - Safe Mode uses the strict INI rules; a damaged restore record is reported, never shown as
   restored.
 - Diagnostics redact online names and IPv6 addresses.
 
-## Phase 3 - 2026-12-16 (not released)
+### Phase 3
 
-### Added
+#### Added
 
 - Mod manager (`hub-mods`): mod kinds described by the manifest, scan without following links,
   byte-preserving `mods.ini` read/write with read-back, checked add of ZIPs and folders (no
@@ -108,9 +117,9 @@ Phase 5: polish and distribution.
 - Manifest `[mods]` section with validation.
 - Settings > Mods screen; recovery of interrupted mod changes at start-up.
 
-## Phase 2 - 2026-12-16 (not released)
+### Phase 2
 
-### Added
+#### Added
 
 - Updater (`hub-update`): GitHub releases over HTTPS (fixed hosts), resumable download with
   required SHA-256 and optional minisign signature, ZIP/tar.gz/tar.xz extraction with path and
@@ -122,9 +131,9 @@ Phase 5: polish and distribution.
 - Manifest sections `[updates]`, `[safe_mode]`, `[shaders]` and `[diagnostics]`.
 - Updates and Diagnostics screens; the automatic update check is off by default.
 
-## Phase 1 - 2026-12-16 (not released)
+### Phase 1
 
-### Added
+#### Added
 
 - Manifest schema 1 (`recomp-hub.toml`) with strict validation: confined paths, no scripts,
   https-only links, known placeholders.

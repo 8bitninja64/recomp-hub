@@ -16,7 +16,7 @@ data: the player brings their own copy.
 
 ## Status
 
-No version has been released yet; the workspace version is `0.1.0`. Five development phases are
+Version 0.1.0 is the first public release, a preview ([Releases](https://github.com/8bitninja64/recomp-hub/releases)). Five development phases are
 done in code and tests. **Much of the interface has only been checked by automated tests and
 rendered images, not by people using it**: the details are in [docs/STATUS.md](docs/STATUS.md).
 In short:

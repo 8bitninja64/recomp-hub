@@ -14,7 +14,7 @@ happens, the Recomp Hub version or commit (Settings > About), and the system. A 
 archive that shows the problem helps most. You will get an answer as soon as the maintainer can;
 this is a volunteer project without guaranteed response times.
 
-No version has been released yet. Fixes go into the next release; there are no separately
+Fixes go into the next release; there are no separately
 maintained older versions.
 
 ## Threat model
