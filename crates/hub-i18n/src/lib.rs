@@ -238,13 +238,14 @@ pub const PRODUCT_NAME: &str = "Recomp Hub";
 
 static LAUNCHER_NAME: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
 
-/// Sets the name the launcher goes by (a game's `launcher_name`); empty restores "Recomp Hub".
+/// Sets the name the launcher goes by for the open game ("<game> Launcher" or its `launcher_name`);
+/// empty restores "Recomp Hub".
 /// `tr!`/`trn!` then show it wherever their text names the launcher.
 pub fn set_launcher_name(name: &str) {
     *LAUNCHER_NAME.write().unwrap_or_else(|e| e.into_inner()) = name.trim().to_string();
 }
 
-/// The name the launcher goes by: the game's `launcher_name`, else "Recomp Hub".
+/// The name the launcher goes by: the one set for the open game, else "Recomp Hub".
 pub fn launcher_name() -> String {
     let name = LAUNCHER_NAME.read().unwrap_or_else(|e| e.into_inner());
     if name.is_empty() { PRODUCT_NAME.to_string() } else { name.clone() }

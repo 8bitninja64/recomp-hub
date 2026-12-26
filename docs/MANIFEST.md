@@ -33,10 +33,10 @@ platform = "Xbox 360"           # display only
 version = "0.5.0"               # optional
 developer = "..."               # optional
 description = "..."             # optional
-launcher_name = "My Game Launcher"   # optional, at most 60 characters: the launcher's name in its
-                                     # window, header, footer and texts in place of "Recomp Hub";
-                                     # the window title is then just the game's name (About still
-                                     # credits Recomp Hub)
+launcher_name = "Shinobi Gate"   # optional, at most 60 characters. The launcher always goes by
+                                 # the game's name: "<name> Launcher" (translated) in its window,
+                                 # header, footer and texts, with just the game's name as the window
+                                 # title; this replaces that name. About still credits Recomp Hub
 
 [launch]                        # required
 args = ["{input:game}"]         # argument templates; no shell is ever involved

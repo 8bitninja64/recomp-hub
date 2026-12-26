@@ -582,6 +582,21 @@ pub fn read_notices(exe_dir: &Path) -> Option<String> {
     })
 }
 
+/// The name the launcher goes by for a game: the manifest's `launcher_name` when set, else the
+/// game's own name + "Launcher" (translated). Empty only when the game has no name: Recomp Hub.
+pub fn launcher_name_for(game_name: &str, launcher_name: &str) -> String {
+    let (game_name, launcher_name) = (game_name.trim(), launcher_name.trim());
+    if !launcher_name.is_empty() {
+        launcher_name.to_string()
+    } else if game_name.is_empty() {
+        String::new()
+    } else {
+        // TRANSLATORS: the launcher's name for a game, e.g. "Tenchu Z Launcher". {game} is the
+        // game's name from its manifest. Shown in the window title, header, footer and texts.
+        tr!("{game} Launcher", game = game_name)
+    }
+}
+
 /// The build commit for the About screen: the id CI set, else "local build".
 pub fn commit_text(commit: Option<&str>) -> String {
     match commit.map(str::trim).filter(|c| !c.is_empty()) {
@@ -957,6 +972,10 @@ mod tests {
         assert_eq!(commit_text(Some("abc1234")), "abc1234");
         assert_eq!(commit_text(None), "local build");
         assert_eq!(commit_text(Some("  ")), "local build");
+        assert_eq!(launcher_name_for("Tenchu Z", ""), "Tenchu Z Launcher");
+        assert_eq!(launcher_name_for(" Tenchu Z ", "  "), "Tenchu Z Launcher");
+        assert_eq!(launcher_name_for("Tenchu Z", "Shinobi Gate"), "Shinobi Gate");
+        assert_eq!(launcher_name_for("", ""), "");
         assert!(platform_text().contains(std::env::consts::ARCH));
         let choices = language_choices();
         let codes: Vec<Option<&str>> = choices.iter().map(|(c, _)| *c).collect();

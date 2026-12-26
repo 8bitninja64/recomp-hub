@@ -746,6 +746,22 @@ fn program_dir(exe: Option<PathBuf>, appimage: Option<PathBuf>) -> PathBuf {
 
 /// Sets the language of Rust's texts: the pseudo-locale for testing, else the player's choice,
 /// else the system's.
+/// The launcher goes by the game's own name ("<game> Launcher", or the manifest's
+/// `launcher_name`) in its texts, window title, header and footer; About still credits Recomp Hub.
+fn apply_launcher_name(ui: &AppWindow, game: &hub_manifest::Game) {
+    let name = ui_logic::launcher_name_for(&game.name, &game.launcher_name);
+    hub_i18n::set_launcher_name(&name);
+    let brand = ui.global::<Brand>();
+    brand.set_name(s(hub_i18n::launcher_name()));
+    brand.set_custom(!name.is_empty());
+    ui.set_footer(s(format!(
+        "{} {VERSION} · {} {}",
+        hub_i18n::launcher_name(),
+        if cfg!(windows) { "Windows" } else { "Linux" },
+        std::env::consts::ARCH
+    )));
+}
+
 fn apply_language(settings: &HubSettings) {
     hub_i18n::set_language(language_for(settings));
 }
@@ -1545,11 +1561,7 @@ impl App {
         let ctx = &session.ctx;
         let m = &ctx.manifest;
         ui.set_game_name(s(&m.game.name));
-        // A game may name the launcher as its own (`launcher_name`): texts, title, header, footer.
-        hub_i18n::set_launcher_name(&m.game.launcher_name);
-        let brand = ui.global::<Brand>();
-        brand.set_name(s(hub_i18n::launcher_name()));
-        brand.set_custom(!m.game.launcher_name.trim().is_empty());
+        apply_launcher_name(&ui, &m.game);
         let mut subtitle = Vec::new();
         if !m.game.platform.is_empty() {
             // TRANSLATORS: {platform} is the game's original console, from its manifest.
@@ -1560,12 +1572,6 @@ impl App {
         }
         ui.set_game_subtitle(s(subtitle.join("  ·  ")));
         ui.set_game_description(s(&m.game.description));
-        ui.set_footer(s(format!(
-            "{} {VERSION} · {} {}",
-            hub_i18n::launcher_name(),
-            if cfg!(windows) { "Windows" } else { "Linux" },
-            std::env::consts::ARCH
-        )));
         // Pictures and colors: apply_theme, below (theme::resolve picks each layer).
         ui.set_has_setup(m.features.first_time_setup || !m.inputs.is_empty() || m.prepare.is_some());
         ui.set_can_direct_launch(m.launch.supports_direct_launch);
@@ -2684,6 +2690,9 @@ impl App {
 
     /// Fills the texts Rust sets again (after a language change).
     fn refill_texts(&mut self) {
+        if let Some(game) = &self.game {
+            apply_launcher_name(&self.ui(), &game.ctx.manifest.game);
+        }
         self.update_prompts();
         self.refresh_settings();
         if self.game.is_some() {

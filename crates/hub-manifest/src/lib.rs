@@ -139,7 +139,7 @@ pub struct Game {
     #[serde(default)]
     pub description: String,
     /// The launcher's name in its window, header, footer and texts (`My Game Launcher`), so it
-    /// reads as the game's own launcher. Empty: "Recomp Hub". About still credits Recomp Hub.
+    /// reads as the game's own launcher. Empty: "<name> Launcher". About still credits Recomp Hub.
     #[serde(default)]
     pub launcher_name: String,
 }

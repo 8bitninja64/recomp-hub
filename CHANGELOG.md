@@ -11,10 +11,11 @@ The release workflow uses the section whose heading is the released version
 
 ### Added
 
-- `launcher_name` in a game's `[game]` section: the launcher then goes by the game's own name
-  (for example "My Game Launcher") in its window title, header, footer, headings and texts, so a
-  game can ship Recomp Hub as its own launcher. About still says it is built on Recomp Hub
-  (GPL-3.0-or-later). The program may also be renamed (`launcher.exe`); see docs/ADDING_A_GAME.md.
+- The launcher goes by the game's own name: with a game open it is "<game> Launcher" (for example
+  "Tenchu Z Launcher", translated) in its window title, header, footer, headings and texts, so
+  every game ships it as its own launcher. `launcher_name` in a game's `[game]` section picks
+  another name. About still says it is built on Recomp Hub (GPL-3.0-or-later). The program may
+  also be renamed (`launcher.exe`); see docs/ADDING_A_GAME.md.
 
 ## [0.1.0] - 2026-12-26
 
