@@ -1913,7 +1913,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 
 [[package]]
 name = "hub-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crc32fast",
  "fs4",
@@ -1930,7 +1930,7 @@ dependencies = [
 
 [[package]]
 name = "hub-diagnostics"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hub-core",
  "hub-manifest",
@@ -1946,14 +1946,14 @@ dependencies = [
 
 [[package]]
 name = "hub-i18n"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "hub-i18n-tool"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hub-i18n",
  "tempfile",
@@ -1961,7 +1961,7 @@ dependencies = [
 
 [[package]]
 name = "hub-manifest"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "regex",
  "serde",
@@ -1972,7 +1972,7 @@ dependencies = [
 
 [[package]]
 name = "hub-mods"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fs4",
  "hub-core",
@@ -1988,7 +1988,7 @@ dependencies = [
 
 [[package]]
 name = "hub-update"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "fs4",
@@ -2983,7 +2983,7 @@ checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
 
 [[package]]
 name = "make-icons"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "resvg",
 ]
@@ -3670,7 +3670,7 @@ dependencies = [
 
 [[package]]
 name = "package"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "minisign",
@@ -4131,7 +4131,7 @@ dependencies = [
 
 [[package]]
 name = "recomp-hub"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cpal",
  "gilrs",
@@ -5012,7 +5012,7 @@ dependencies = [
 
 [[package]]
 name = "test-game"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "hub-core",

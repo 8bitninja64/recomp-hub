@@ -9,6 +9,8 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 
 - The launcher goes by the game's own name: with a game open it is "<game> Launcher" (for example
