@@ -77,6 +77,13 @@ export global Theme {
 
 // Moves focus between controls. Implemented in Rust (it sends Tab / Shift+Tab to the window),
 // so keyboard arrows and controller directions follow the same, predictable order.
+// The launcher's name: "Recomp Hub", or the game's `launcher_name` (custom) so it reads as the
+// game's own launcher. Set from Rust.
+export global Brand {
+    in-out property <string> name: "Recomp Hub";
+    in-out property <bool> custom: false;
+}
+
 export global Nav {
     callback move(int);
     callback back();

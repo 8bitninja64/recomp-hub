@@ -233,14 +233,37 @@ pub fn translate_plural_in(language: &str, msgctxt: Option<&str>, singular: &str
     catalogs().get(language).and_then(|c| c.get_plural(msgctxt, singular, n)).unwrap_or(english).to_string()
 }
 
+/// The launcher's own name in its texts.
+pub const PRODUCT_NAME: &str = "Recomp Hub";
+
+static LAUNCHER_NAME: std::sync::RwLock<String> = std::sync::RwLock::new(String::new());
+
+/// Sets the name the launcher goes by (a game's `launcher_name`); empty restores "Recomp Hub".
+/// `tr!`/`trn!` then show it wherever their text names the launcher.
+pub fn set_launcher_name(name: &str) {
+    *LAUNCHER_NAME.write().unwrap_or_else(|e| e.into_inner()) = name.trim().to_string();
+}
+
+/// The name the launcher goes by: the game's `launcher_name`, else "Recomp Hub".
+pub fn launcher_name() -> String {
+    let name = LAUNCHER_NAME.read().unwrap_or_else(|e| e.into_inner());
+    if name.is_empty() { PRODUCT_NAME.to_string() } else { name.clone() }
+}
+
+/// Puts the launcher's name in place of "Recomp Hub" in a shown text.
+pub fn with_launcher_name(text: String) -> String {
+    let name = LAUNCHER_NAME.read().unwrap_or_else(|e| e.into_inner());
+    if name.is_empty() || !text.contains(PRODUCT_NAME) { text } else { text.replace(PRODUCT_NAME, &name) }
+}
+
 /// Translates a message into the current language.
 pub fn translate(msgctxt: Option<&str>, msgid: &str) -> String {
-    translate_in(current_language(), msgctxt, msgid)
+    with_launcher_name(translate_in(current_language(), msgctxt, msgid))
 }
 
 /// Translates a plural message into the current language.
 pub fn translate_plural(msgctxt: Option<&str>, singular: &str, plural: &str, n: i64) -> String {
-    translate_plural_in(current_language(), msgctxt, singular, plural, n)
+    with_launcher_name(translate_plural_in(current_language(), msgctxt, singular, plural, n))
 }
 
 /// A count for `trn!`: any integer.

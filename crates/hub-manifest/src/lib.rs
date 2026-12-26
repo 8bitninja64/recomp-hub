@@ -138,6 +138,10 @@ pub struct Game {
     pub developer: String,
     #[serde(default)]
     pub description: String,
+    /// The launcher's name in its window, header, footer and texts (`My Game Launcher`), so it
+    /// reads as the game's own launcher. Empty: "Recomp Hub". About still credits Recomp Hub.
+    #[serde(default)]
+    pub launcher_name: String,
 }
 
 /// Which file of the game folder starts the game, per operating system.
@@ -1088,6 +1092,7 @@ impl Manifest {
         check_text(&mut p, "game.platform", &self.game.platform, 0, 40);
         check_text(&mut p, "game.version", &self.game.version, 0, 40);
         check_text(&mut p, "game.developer", &self.game.developer, 0, 100);
+        check_text(&mut p, "game.launcher_name", &self.game.launcher_name, 0, 60);
         check_text(&mut p, "game.description", &self.game.description, 0, 2000);
 
         // [launch]

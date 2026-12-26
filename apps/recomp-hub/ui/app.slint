@@ -1,6 +1,6 @@
-import { Theme, Nav, Focus } from "theme.slint";
+import { Theme, Nav, Focus, Brand } from "theme.slint";
 import { HubButton, Sprite, StatusPill, ProgressBar, Glyph, Mark, Card, Heading, Body, ScrollPage, ScrollBox, CheckLine } from "components.slint";
-export { Theme, Nav, Focus }
+export { Theme, Nav, Focus, Brand }
 
 // One result of the installation check. level: 0 ok, 1 warning, 2 problem
 export struct CheckRow {
@@ -155,7 +155,7 @@ component SupportBlock inherits VerticalLayout {
         restore-key: root.restore-key;
         clicked => { root.clicked(); }
     }
-    Text { text: @tr("Voluntary. The game and Recomp Hub work fully without it."); color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
+    Text { text: @tr("Voluntary. The game and {} work fully without it.", Brand.name); color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
     if root.message != "": Text { text: root.message; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
 }
 
@@ -244,7 +244,7 @@ component ShaderStep inherits VerticalLayout {
 }
 
 export component AppWindow inherits Window {
-    title: root.game-name == "" ? "Recomp Hub" : root.game-name + " - Recomp Hub";
+    title: root.game-name == "" ? Brand.name : Brand.custom ? root.game-name : root.game-name + " - " + Brand.name;
     icon: root.has-window-icon ? root.window-icon : @image-url("../../../assets/icon/recomp-hub-256.png");
     preferred-width: 1280px;
     preferred-height: 800px;
@@ -676,7 +676,7 @@ export component AppWindow inherits Window {
                 overflow: elide;
             }
             if root.installer || root.game-name == "" || root.screen == 9: Text {
-                text: "RECOMP HUB";
+                text: Brand.name.to-uppercase();
                 color: Theme.text.transparentize(0.25);
                 font-size: Theme.small;
                 font-weight: 800;
@@ -786,7 +786,7 @@ export component AppWindow inherits Window {
                         if root.can-direct-launch: HubButton {
                             text: @tr("Skip the launcher");
                             // How to come back, once it matters.
-                            hint: root.direct-launch-on ? @tr("When the game is ready, opening Recomp Hub starts it right away. To come back, choose Open Launcher in the game if it has that, or start Recomp Hub with --show-hub.") : "";
+                            hint: root.direct-launch-on ? @tr("When the game is ready, opening {0} starts it right away. To come back, choose Open Launcher in the game if it has that, or start {0} with --show-hub.", Brand.name) : "";
                             value: root.direct-launch-value;
                             toggle: root.direct-launch-on ? 1 : 0;
                             min-height: 44 * Theme.u;
@@ -1166,11 +1166,11 @@ export component AppWindow inherits Window {
                     padding: root.pad;
                     spacing: 12 * Theme.u;
                     alignment: start;
-                    Heading { text: @tr("Recomp Hub Settings"); }
+                    Heading { text: @tr("{} Settings", Brand.name); }
                     Rectangle { height: 6 * Theme.u; }
                     if root.can-direct-launch: HubButton {
                         text: @tr("Skip the launcher");
-                        hint: @tr("When the game is ready, opening Recomp Hub starts it right away. To come back, choose Open Launcher in the game if it has that, or start Recomp Hub with --show-hub.");
+                        hint: @tr("When the game is ready, opening {0} starts it right away. To come back, choose Open Launcher in the game if it has that, or start {0} with --show-hub.", Brand.name);
                         value: root.direct-launch-value;
                         toggle: root.direct-launch-on ? 1 : 0;
                         autofocus: true;
@@ -1192,7 +1192,7 @@ export component AppWindow inherits Window {
                     HubButton { text: @tr("High contrast"); value: root.high-contrast-value; toggle: root.high-contrast-on ? 1 : 0; clicked => { root.setting-action(3); } }
                     if root.has-game-theme: HubButton {
                         text: @tr("Theme");
-                        hint: @tr("Recomp Hub's own colors, or the game's. Changes show at once.");
+                        hint: @tr("{}'s own colors, or the game's. Changes show at once.", Brand.name);
                         value: root.theme-value;
                         restore-key: "settings.theme";
                         clicked => { root.setting-action(7); }
@@ -1241,7 +1241,7 @@ export component AppWindow inherits Window {
                     }
                     HubButton {
                         text: @tr("Show support links");
-                        hint: @tr("Optional links to support Recomp Hub (on the main screen) and the game's developers (in Game Info and About).");
+                        hint: @tr("Optional links to support {0} (on the main screen) and the game's developers (in Game Info and About {0}).", Brand.name);
                         value: root.support-links-value;
                         toggle: root.support-links-on ? 1 : 0;
                         clicked => { root.setting-action(6); }
@@ -1253,7 +1253,7 @@ export component AppWindow inherits Window {
                         clicked => { root.open-diagnostics(); }
                     }
                     HubButton {
-                        text: @tr("About Recomp Hub");
+                        text: @tr("About {}", Brand.name);
                         hint: @tr("Version, license, third-party licenses and source code.");
                         restore-key: "settings.about";
                         clicked => { root.open-about(); }
@@ -1524,7 +1524,7 @@ export component AppWindow inherits Window {
                         Rectangle { height: 6 * Theme.u; }
                         Text { text: root.upd-stage; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
                         ProgressBar { value: root.upd-progress; label: root.upd-stage; }
-                        Body { text: @tr("Recomp Hub keeps your settings, saves and mods. Play is available again when this is finished."); }
+                        Body { text: @tr("{} keeps your settings, saves and mods. Play is available again when this is finished.", Brand.name); }
                         HorizontalLayout {
                             alignment: start;
                             spacing: 14 * Theme.u;
@@ -1574,7 +1574,7 @@ export component AppWindow inherits Window {
                         }
                         HubButton {
                             text: @tr("Check automatically");
-                            hint: @tr("Recomp Hub asks GitHub once a day when it opens. Nothing is installed without your choice.");
+                            hint: @tr("{} asks GitHub once a day when it opens. Nothing is installed without your choice.", Brand.name);
                             value: root.upd-auto-value;
                             toggle: root.upd-auto-on ? 1 : 0;
                             clicked => { root.update-action(3); }
@@ -1618,7 +1618,7 @@ export component AppWindow inherits Window {
                     spacing: 12 * Theme.u;
                     alignment: start;
                     Heading { text: @tr("Components"); }
-                    Body { text: @tr("Optional downloads from the addresses the game names. Each is checked against its size and checksum before it is placed in its own folder, with its license file. Recomp Hub never runs a component, and never touches files in those folders that it did not place."); }
+                    Body { text: @tr("Optional downloads from the addresses the game names. Each is checked against its size and checksum before it is placed in its own folder, with its license file. {} never runs a component, and never touches files in those folders that it did not place.", Brand.name); }
                     if root.comp-message != "": Text { text: root.comp-message; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
                     if root.comp-busy >= 0: VerticalLayout {
                         spacing: 12 * Theme.u;
@@ -1745,8 +1745,8 @@ export component AppWindow inherits Window {
                         clicked => { root.diag-action(4); }
                     }
                     if root.diag-has-settings-backup: HubButton {
-                        text: root.armed == "restore" ? @tr("Press again to confirm") : @tr("Restore settings from before Recomp Hub");
-                        hint: @tr("Puts back the settings file as it was before Recomp Hub first changed it. The current one is kept.");
+                        text: root.armed == "restore" ? @tr("Press again to confirm") : @tr("Restore settings from before {}", Brand.name);
+                        hint: @tr("Puts back the settings file as it was before {} first changed it. The current one is kept.", Brand.name);
                         enabled: !root.playing && !root.diag-busy;
                         clicked => { root.diag-action(5); }
                     }
@@ -1819,7 +1819,7 @@ export component AppWindow inherits Window {
                     spacing: 12 * Theme.u;
                     alignment: start;
                     Heading { text: @tr("Mods"); }
-                    Body { text: @tr("Recomp Hub uses the game's own mod system and only adds mods you already have. Changes apply the next time the game starts."); }
+                    Body { text: @tr("{} uses the game's own mod system and only adds mods you already have. Changes apply the next time the game starts.", Brand.name); }
                     if root.mods-blocked != "": Text { text: root.mods-blocked; color: Theme.warn; font-weight: 700; wrap: word-wrap; }
                     if root.mods-busy-text != "": VerticalLayout {
                         spacing: 10 * Theme.u;
@@ -2248,7 +2248,7 @@ export component AppWindow inherits Window {
                     padding: root.pad;
                     spacing: 12 * Theme.u;
                     alignment: start;
-                    Heading { text: @tr("About Recomp Hub"); }
+                    Heading { text: @tr("About {}", Brand.name); }
                     Body { text: @tr("A launcher for native PC recompilations: it sets up, starts and looks after games from their own folder."); }
                     VerticalLayout {
                         spacing: 4 * Theme.u;
@@ -2258,11 +2258,11 @@ export component AppWindow inherits Window {
                     }
                     SectionTitle { text: @tr("License"); }
                     Body {
-                        text: @tr("Recomp Hub is free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later). You may share and change it under the same license. It comes without any warranty.");
+                        text: Brand.custom ? @tr("{} is built on Recomp Hub, free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later). You may share and change it under the same license. It comes without any warranty.", Brand.name) : @tr("Recomp Hub is free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later). You may share and change it under the same license. It comes without any warranty.");
                     }
                     HubButton {
                         text: @tr("Third-party licenses");
-                        hint: @tr("The licenses of the libraries Recomp Hub is built with.");
+                        hint: @tr("The licenses of the libraries {} is built with.", Brand.name);
                         autofocus: true;
                         restore-key: "about.notices";
                         clicked => { root.open-notices(); }

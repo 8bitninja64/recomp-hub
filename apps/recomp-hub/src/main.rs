@@ -1545,6 +1545,11 @@ impl App {
         let ctx = &session.ctx;
         let m = &ctx.manifest;
         ui.set_game_name(s(&m.game.name));
+        // A game may name the launcher as its own (`launcher_name`): texts, title, header, footer.
+        hub_i18n::set_launcher_name(&m.game.launcher_name);
+        let brand = ui.global::<Brand>();
+        brand.set_name(s(hub_i18n::launcher_name()));
+        brand.set_custom(!m.game.launcher_name.trim().is_empty());
         let mut subtitle = Vec::new();
         if !m.game.platform.is_empty() {
             // TRANSLATORS: {platform} is the game's original console, from its manifest.
@@ -1556,7 +1561,8 @@ impl App {
         ui.set_game_subtitle(s(subtitle.join("  ·  ")));
         ui.set_game_description(s(&m.game.description));
         ui.set_footer(s(format!(
-            "Recomp Hub {VERSION} · {} {}",
+            "{} {VERSION} · {} {}",
+            hub_i18n::launcher_name(),
             if cfg!(windows) { "Windows" } else { "Linux" },
             std::env::consts::ARCH
         )));

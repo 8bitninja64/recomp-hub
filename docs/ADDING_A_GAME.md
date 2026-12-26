@@ -366,6 +366,12 @@ are fixed by Recomp Hub, not by the manifest:
    add `recomp-hub` as a non-Steam game (see the README).
 5. To keep everything in the game folder (USB drives), ship an empty `recomp-hub.portable` file
    next to Recomp Hub: its own data then goes to `recomp-hub-data/` beside it.
+6. To make it your game's own launcher, set `launcher_name` in `[game]` (for example
+   `"My Game Launcher"`): the window title shows only the game's name, and the header, footer,
+   headings and texts use that name in place of "Recomp Hub". About still says the launcher is
+   built on Recomp Hub (GPL-3.0-or-later), and the license and notices stay with it. You may also
+   rename the program (`launcher.exe`, `launcher`); ship the notices as `THIRD_PARTY_NOTICES.txt`
+   next to it so About can show them.
 
 If you want your manifest in this repository's `adapters/`, add a test in
 `crates/hub-manifest/src/tests.rs` that parses it (like the generic adapter), and

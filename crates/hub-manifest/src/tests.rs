@@ -33,6 +33,15 @@ fn shipped_manifests_are_valid() {
 }
 
 #[test]
+fn launcher_name_is_optional_and_bounded() {
+    assert_eq!(Manifest::parse(MINIMAL).unwrap().game.launcher_name, "");
+    let named = MINIMAL.replace("name = \"Demo\"", "name = \"Demo\"\nlauncher_name = \"Demo Launcher\"");
+    assert_eq!(Manifest::parse(&named).unwrap().game.launcher_name, "Demo Launcher");
+    let long = MINIMAL.replace("name = \"Demo\"", &format!("name = \"Demo\"\nlauncher_name = \"{}\"", "x".repeat(61)));
+    assert!(problems(&long).iter().any(|p| p.contains("game.launcher_name")));
+}
+
+#[test]
 fn schema_is_required_and_versioned() {
     assert!(matches!(Manifest::parse(&MINIMAL.replace("schema = 1", "schema = 2")), Err(Error::NewerSchema { found: 2 })));
     assert!(!problems(&MINIMAL.replace("schema = 1", "")).is_empty());
