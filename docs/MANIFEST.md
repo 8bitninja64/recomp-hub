@@ -331,8 +331,9 @@ copies the folder it was opened from to `<place>/<folder>`.
   lists `experimental` **and** the player turned test versions on.
 - `preserve`: each entry is a non-empty relative path inside the game folder (no `..`, no
   absolute path, no drive letter or `:`, no placeholders). A preserved folder preserves
-  everything below it; matching ignores case. Recomp Hub always adds `recomp-hub.toml`, its own
-  files and `.recomp-hub/`, `*.recomp-hub-backup`, `paths.config`, `paths.mods`, the portable
+  everything below it; matching ignores case. The launcher's program and
+  `recomp-hub.toml` are updated with the game unless listed here (ADDING_A_GAME.md, `[updates]`).
+  Recomp Hub always adds its portable files and `.recomp-hub/`, `*.recomp-hub-backup`, `paths.config`, `paths.mods`, the portable
   marker and data folder, and any of `paths.saves/logs/cache`, the data folder, the shader cache,
   diagnostics folders or a chosen input that lies inside the game folder.
 - `version_args`: plain arguments with no placeholders and no control characters. The program

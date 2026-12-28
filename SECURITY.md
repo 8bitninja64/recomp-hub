@@ -68,14 +68,19 @@ Game updates come from the GitHub Releases named in the manifest ([hub-update](c
 - A file is installed only when its size and the SHA-256 digest GitHub publishes match. With a
   `signing_key` in the manifest, its minisign signature must verify too.
 - The install is one journaled transaction with rollback and recovery after a crash; player
-  files (`preserve`, settings, saves, mods) and Recomp Hub's own files are never replaced. With a
+  files (`preserve`, settings, saves, mods) are never replaced. With a
   `version_args`, the installed program must report the release's version or the install is
   undone.
+- A package can also replace the launcher in the game folder and `recomp-hub.toml`, under the same
+  checksum, signature and rollback rules. The new launcher is run once with `--version` before it
+  is installed; the new manifest must be for the same game. A manifest can name another repository
+  or `signing_key`, so whoever can publish a game's release decides where its later updates come
+  from.
 - Automatic checks are off until the player turns them on; nothing is installed without the
   player's choice.
 - **Limits:** without a `signing_key`, the digest comes from the same GitHub release as the file,
   so a compromised maintainer account can publish a bad release that passes. Recomp Hub does not
-  update itself.
+  look for its own releases.
 
 ### Player files and privacy
 

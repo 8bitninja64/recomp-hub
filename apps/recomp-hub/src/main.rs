@@ -484,10 +484,15 @@ impl Session {
         }
     }
 
-    /// The home screen notice: a newer version was found and the player did not skip it.
+    /// The home screen notice: a restart is due after an update, or a newer version was found and
+    /// the player did not skip it.
     fn update_notice(&self) -> Option<String> {
         if !self.has_updates() || self.updating() {
             return None;
+        }
+        // The notice opens the Updates page, which has the button.
+        if hub_update::launcher::restart_needed() {
+            return Some(tr!("Restart to finish the update"));
         }
         let available = self.state.updates.available.as_ref()?;
         if self.state.updates.skipped.as_ref() == Some(available) {
@@ -691,10 +696,28 @@ fn parse_args() -> Args {
     args
 }
 
+/// Undoes an update of `dir` that was cut off, before its manifest is read (the update may have
+/// been replacing just that file). The message for the player goes to `notes`.
+fn recover_folder(dir: &Path, notes: &mut Vec<String>) {
+    match hub_update::recover_before_load(dir) {
+        Ok(Some(message)) => {
+            log(&format!("update recovery before opening: {message}"));
+            notes.push(message);
+        }
+        Ok(None) => {}
+        // Told to the player when the game is opened, which tries again.
+        Err(e) => log(&format!("update recovery before opening failed: {e}")),
+    }
+}
+
 /// The game folder: --game, the executable's folder, the current folder, the last one opened.
-fn find_game_dir(args: &Args, exe_dir: &Path, settings: &HubSettings) -> Option<PathBuf> {
-    let has = |d: &Path| hub_core::context::is_game_folder(d);
+fn find_game_dir(args: &Args, exe_dir: &Path, settings: &HubSettings, notes: &mut Vec<String>) -> Option<PathBuf> {
+    let mut has = |d: &Path| {
+        recover_folder(d, notes);
+        hub_core::context::is_game_folder(d)
+    };
     if let Some(dir) = &args.game {
+        has(dir);
         return Some(dir.clone());
     }
     let cwd = std::env::current_dir().ok();
@@ -786,7 +809,22 @@ fn select_ui_language() {
     }
 }
 
+/// Starts the launcher again for `game_dir`, from its own file (which an update may have
+/// replaced). The caller has released the game's lock and quits afterwards.
+fn start_again(game_dir: &Path) -> std::io::Result<()> {
+    let program = hub_update::launcher::program_path()
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "the launcher's file is not known"))?;
+    let mut command = std::process::Command::new(program);
+    command.arg("--game").arg(game_dir).arg("--show-hub");
+    if let Some(folder) = program.parent() {
+        command.current_dir(folder);
+    }
+    command.spawn().map(|_| ())
+}
+
 fn main() {
+    // Remembered now: Linux reports another place once an update moved the file.
+    let _ = hub_update::launcher::program_path();
     let args = parse_args();
     let exe_dir = program_dir(std::env::current_exe().ok(), std::env::var_os("APPIMAGE").map(PathBuf::from));
     let system = SystemDirs::from_env();
@@ -795,7 +833,9 @@ fn main() {
     set_log_path(Some(hub_dir.join("recomp-hub.log")));
     log(&format!("Recomp Hub {VERSION} starting ({} {})", std::env::consts::OS, std::env::consts::ARCH));
     let mut settings: HubSettings = state::load_json(&state::settings_path(&hub_dir));
-    let mut found = find_game_dir(&args, &exe_dir, &settings).map(|d| GameContext::load(&d));
+    apply_language(&settings);
+    let mut recovered = Vec::new();
+    let mut found = find_game_dir(&args, &exe_dir, &settings, &mut recovered).map(|d| GameContext::load(&d));
     // The folder a game was installed from opens the installed copy (not with --game: that names
     // the folder to open).
     if args.game.is_none() {
@@ -842,6 +882,7 @@ fn main() {
                 already_open = true;
             }
             Ok(mut s) => {
+            s.startup_notes.splice(0..0, recovered);
             if !args.show_hub
                 && s.state.direct_launch
                 && s.ctx.manifest.launch.supports_direct_launch
@@ -3049,7 +3090,9 @@ impl App {
             (Some(v), Some(Some(backup))) if u.message.is_empty() => prepare_first_text(v, backup),
             _ => u.message.clone(),
         };
-        ui.set_upd_message(s(pending));
+        let restart = u.busy == UpdateBusy::Idle && hub_update::launcher::restart_needed();
+        ui.set_upd_restart(restart);
+        ui.set_upd_message(s(if restart { with_restart_text(&pending) } else { pending }));
         ui.set_upd_error(s(st.last_error.clone().unwrap_or_default()));
         ui.set_upd_busy(match u.busy {
             UpdateBusy::Idle => 0,
@@ -3120,6 +3163,7 @@ impl App {
                 log(&format!("update: test versions {}", if g.state.updates.experimental { "included" } else { "not included" }));
             }
             5 => self.start_rollback(),
+            7 => return self.restart(),
             6 => {
                 let Some(g) = &self.game else { return };
                 if g.upd.busy == UpdateBusy::Installing {
@@ -3131,6 +3175,36 @@ impl App {
         }
         self.refresh_updates();
         self.refresh_home();
+    }
+
+    /// Starts the launcher again after an update replaced it or the game's manifest.
+    fn restart(&mut self) {
+        if self.playing() {
+            return self.toast(game_running_text());
+        }
+        // The same rules as closing the window (a copy, a mod change or an update is running).
+        if !matches!(self.request_close(), CloseAction::Quit) {
+            return;
+        }
+        let Some(g) = &mut self.game else { return };
+        let game_dir = g.ctx.game_dir.clone();
+        // The new launcher takes the game's lock.
+        let lock = g._lock.take();
+        let had_lock = lock.is_some();
+        drop(lock);
+        match start_again(&game_dir) {
+            Ok(()) => {
+                log("restarting after an update");
+                slint::quit_event_loop().ok();
+            }
+            Err(e) => {
+                log(&format!("restart failed: {e}"));
+                if had_lock {
+                    g._lock = hub_core::instance::acquire(&self.hub_dir, g.ctx.id()).ok();
+                }
+                self.toast(tr!("Recomp Hub could not start again: {error}. Close it and open it yourself.", error = e));
+            }
+        }
     }
 
     /// Asks GitHub for a newer release. `automatic`: the once-a-day check at start-up (quiet).
@@ -3328,7 +3402,7 @@ impl App {
             }
         };
         g.save();
-        self.toast(&toast);
+        self.toast(if hub_update::launcher::restart_needed() { with_restart_text(&toast) } else { toast });
         self.refresh_updates();
         self.refresh_home();
         // A settings page shown meanwhile says "an update is being installed": read it again.
@@ -3403,11 +3477,17 @@ impl App {
             }
         };
         g.save();
-        self.toast(&toast);
+        self.toast(if hub_update::launcher::restart_needed() { with_restart_text(&toast) } else { toast });
         self.refresh_updates();
         self.refresh_home();
         self.options_refresh_if_shown();
     }
+}
+
+/// `text`, then that the launcher has to be restarted because its own files changed.
+fn with_restart_text(text: &str) -> String {
+    let restart = tr!("Recomp Hub's own files changed too. Restart it to use them.");
+    if text.is_empty() { restart } else { format!("{text}\n{restart}") }
 }
 
 /// After an update: the steps the new version has to run again before playing.

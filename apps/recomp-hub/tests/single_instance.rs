@@ -9,6 +9,9 @@
 //!   refused and starts no game; a Recomp Hub for another game is not blocked; once the first
 //!   one has exited, the same game can be opened again.
 //!
+//! - `an_update_cut_off_while_replacing_the_manifest_is_undone`: the game opens although its
+//!   manifest is missing, because the update is undone before Recomp Hub looks for it.
+//!
 //! The "game" is this test binary itself, run with the filter `game_stand_in` (see that test).
 
 use std::path::{Path, PathBuf};
@@ -231,4 +234,38 @@ fn two_real_hubs_with_direct_launch() {
     assert_eq!(starts(&first_game), 2);
     let log = std::fs::read_to_string(hub_dir.join("recomp-hub.log")).unwrap_or_default();
     assert!(log.contains("instance-first is already open"), "log: {log}");
+}
+
+/// The game folder as an update leaves it that stopped between moving the old manifest away and
+/// placing the new one.
+#[test]
+fn an_update_cut_off_while_replacing_the_manifest_is_undone() {
+    let tmp = tempfile::tempdir().unwrap();
+    let data = tmp.path().join("data");
+    let hub_dir = data.join("RecompHub");
+    let game = stand_in_game(tmp.path(), "cut-off", "cut-off", "Cut Off", &hub_dir);
+    let _cleanup = Cleanup { games: vec![game.clone()], child: None };
+    std::fs::write(game.join(RELEASE), b"").unwrap();
+    let work = game.join(".recomp-hub");
+    std::fs::create_dir_all(work.join("backup-next")).unwrap();
+    std::fs::rename(game.join("recomp-hub.toml"), work.join("backup-next/recomp-hub.toml")).unwrap();
+    std::fs::write(work.join("journal.log"), "mv\trecomp-hub.toml\t.recomp-hub/backup-next/recomp-hub.toml\n").unwrap();
+    std::fs::write(
+        work.join("journal.json"),
+        r#"{"kind":"install","state":"installing","from":"v1","to":"v2","created_unix":0,"locked":true}"#,
+    )
+    .unwrap();
+
+    let out = second_hub(&game, &data);
+    assert_eq!(out.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&out.stderr));
+    assert!(game.join("recomp-hub.toml").is_file());
+    assert_eq!(starts(&game), 1);
+}
+
+/// What an update asks of a new launcher before it installs it (`--version`), with the real
+/// program; a game's program does not pass.
+#[test]
+fn this_program_is_recognised_as_a_launcher() {
+    assert!(hub_update::launcher::starts(Path::new(env!("CARGO_BIN_EXE_recomp-hub"))));
+    assert!(!hub_update::launcher::starts(&std::env::current_exe().unwrap()));
 }

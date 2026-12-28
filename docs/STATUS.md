@@ -427,10 +427,11 @@ Not verified: no flat-file game has been started from Recomp Hub with a changed 
   whether a screen reader announces their changes has not been heard.
 - Home over game art: the text column is tested at 4.5:1 over white art, but other art (and
   manifests with unusual colors over art) is checked only by that one generated image.
-- Game updates installed through Recomp Hub never replace the game's `recomp-hub.toml` or the
-  `recomp-hub` program in the game folder (hub-update's always-preserve list), so manifest
-  changes in a new game release reach only players who install that release by hand
-  (ADDING_A_GAME.md says so).
+- Game updates replace the launcher and `recomp-hub.toml` since 0.3.0. Tested: a real process that
+  replaces its own running file, twice, with rollback; a crash at every step; the real program
+  started with the manifest missing after a cut-off update. **Not tried:** the whole path in a
+  window with a real release (install, press Restart, the new launcher opens), and an AppImage
+  launcher. Players on 0.2.0 or older need one release installed by hand first (ADDING_A_GAME.md).
 - SECURITY.md points to GitHub private vulnerability reporting; it must be turned on for the
   repository.
 - The Windows program is not bit-reproducible: with `/Brepro` the header time is fixed, but two

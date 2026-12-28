@@ -161,8 +161,9 @@ the `gettext` / `tr` crates, runtime `.po` files next to the program.
   `/Brepro`, but code bytes and build paths still differ between builds). Third-party notices come from
   `cargo about`; `cargo deny check licenses` keeps dependencies compatible with
   GPL-3.0-or-later.
-- **Recomp Hub does not update itself.** It is updated with the game or by hand; the updater in
-  `hub-update` updates games only.
+- **Recomp Hub does not look for its own releases.** It is updated with the game (a game's update
+  replaces the launcher and manifest when its package brings new ones, PHASE2_DESIGN.md "The
+  launcher and its manifest") or by hand.
 - **One Recomp Hub per game** (`hub.lock`, held while running, released by the OS after a crash),
   so two windows never write the same game's files.
 - Details and steps: docs/RELEASING.md, docs/PHASE5_DESIGN.md sections 7-8.

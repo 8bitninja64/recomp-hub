@@ -13,6 +13,7 @@ pub mod components;
 pub mod download;
 pub mod github;
 pub mod install;
+pub mod launcher;
 pub mod preserve;
 pub mod version;
 
@@ -152,6 +153,13 @@ pub fn backup_version(game_dir: &Path) -> Option<String> {
 /// else looks at the game folder. Returns a message for the player when something was repaired.
 pub fn recover(game_dir: &Path) -> Result<Option<String>, UpdateError> {
     install::recover(game_dir)
+}
+
+/// [`recover`] for a game folder whose manifest was not read yet: call it before looking for the
+/// manifest, because an update can be cut off while it replaces that file. Does nothing while
+/// another launcher is installing there.
+pub fn recover_before_load(game_dir: &Path) -> Result<Option<String>, UpdateError> {
+    install::recover_before_load(game_dir)
 }
 
 /// The folder (inside the game folder) Recomp Hub uses for staging, backups and its journal.

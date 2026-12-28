@@ -291,15 +291,26 @@ linux = ["MyGame-linux-x64.tar.xz", "MyGame.AppImage"]
 - GitHub publishes a SHA-256 digest for each release file; files without one are not installed.
   With `signing_key`, every asset also needs a `.minisig` signature.
 - `preserve` lists player files an update never replaces. Recomp Hub always preserves
-  `recomp-hub.toml`, `recomp-hub(.exe)`, its portable files, the settings file, the mod folder,
-  data, saves, logs and caches inside the game folder.
+  its portable files, the settings file, the mod folder, data, saves, logs and caches inside the
+  game folder.
 - `version_args` lets Recomp Hub ask the installed program for its version; after an install it
   must equal the release tag, or the install is undone.
 
-**Consequence:** an update installed through Recomp Hub never replaces `recomp-hub.toml` or the
-`recomp-hub` program in the game folder. A manifest change in a new release reaches players who
-install that release by hand; players who update through Recomp Hub keep their current manifest.
-Keep manifests backwards compatible with older releases of your game where you can.
+**The launcher and the manifest are updated with the game** (since 0.3.0): put the launcher
+program, under the same file name as before, and `recomp-hub.toml` into the release archive.
+
+- To give players a newer Recomp Hub, ship it in your next release. An update installs whatever
+  launcher the archive holds, so do not ship an older one than before.
+- The new launcher is started once with `--version` before it is installed. If it does not start,
+  the old launcher stays and the rest of the update is installed.
+- The new manifest must have the same `game.id`. When the launcher is not replaced in the same
+  update, the manifest must also be valid for the launcher the player has.
+- Players restart the launcher after the update (Recomp Hub offers a button). **Return to the
+  previous version** brings back the old launcher and manifest too.
+- What was not installed, and why, is noted in `.recomp-hub/update.log` in the game folder.
+- To keep one of the files as it is, list it in `preserve`.
+- **Players with Recomp Hub 0.2.0 or older** keep their launcher and manifest when they update
+  through it. They need to install one release by hand; after that updates bring both.
 
 ### `[safe_mode]`, `[shaders]`, `[diagnostics]`
 

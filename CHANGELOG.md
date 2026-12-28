@@ -9,6 +9,16 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+### Changed
+
+- A game's update now also replaces the launcher and `recomp-hub.toml` when the release brings new
+  ones, in the same transaction as the game's files, and "Return to the previous version" brings
+  the old ones back. Recomp Hub then offers a restart. A new launcher is installed only when it
+  starts on the player's system, a new manifest only when it is for the same game. A game keeps
+  either file by listing it in `updates.preserve`. Players on 0.2.0 or older need to install one
+  release of their game by hand first; see docs/ADDING_A_GAME.md.
+- An update that was cut off is undone before Recomp Hub looks for the game's manifest.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

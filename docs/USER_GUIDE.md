@@ -182,7 +182,9 @@ version**. During an install you can cancel; your settings, saves and mods are k
   never installs without your choice. **Include test versions** adds pre-releases, when the game
   offers them.
 
-Recomp Hub itself does not update itself; it comes with the game or is replaced by hand.
+A game's update can bring a new launcher too. Recomp Hub then asks you to restart it (**Restart**
+on the Updates page); until then the old one keeps running. Returning to the previous version also
+brings back the previous launcher. Recomp Hub does not look for new versions of itself.
 
 ## Diagnostics
 

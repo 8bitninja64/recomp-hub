@@ -211,7 +211,8 @@ press), the game's support link (section 5).
 - `CHANGELOG.md` (Keep a Changelog) with an entry per phase, used by the release job.
 - No tag is pushed and no release is made in this phase without the user's go-ahead. The
   workspace version stays `0.1.0` until the user chooses the first release number.
-- Recomp Hub does not update itself (out of scope; it is updated with the game or by hand).
+- Recomp Hub does not look for its own releases (out of scope; it is updated with the game or by
+  hand).
 
 ## 9. Known gaps fixed in this phase
 
@@ -595,7 +596,8 @@ announcements for screen readers if Slint lacks them, Linux system accessibility
   was not checked.
 - docs: ADDING_A_GAME.md tells port maintainers that game updates installed through Recomp Hub
   never replace `recomp-hub.toml` or `recomp-hub(.exe)` (the updater's always-preserve list), so
-  manifest changes reach only players who install a release by hand.
+  manifest changes reach only players who install a release by hand. (Changed in 0.3.0:
+  PHASE2_DESIGN.md "The launcher and its manifest".)
 - final: every `HubSettingsFile` field is read leniently (`state::lenient`): a value of the
   wrong type is read as missing, so one hand-edited field no longer sets the whole
   `settings.json` aside and resets every choice. A file that is not JSON (or not an object of

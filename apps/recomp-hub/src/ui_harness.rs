@@ -310,6 +310,7 @@ fn fill(ui: &AppWindow) {
     ui.set_upd_has_experimental(true);
     ui.set_upd_experimental_value(s("Off"));
     ui.set_upd_backup_label(s("Go back to version 1.1.0"));
+    ui.set_upd_restart(true);
 
     // Diagnostics
     ui.set_diag_summary(s("2 checks passed, 1 warning."));

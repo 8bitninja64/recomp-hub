@@ -2,7 +2,9 @@
 
 Releases are made by `.github/workflows/release.yml`. It never publishes anything by itself: a
 tag makes a **draft** GitHub release that a person reviews and publishes. Recomp Hub does not
-update itself; players get it with a game or by hand.
+look for its own releases; players get a new one with a game's update or by hand. Every version
+must keep answering `--version` with `Recomp Hub <version>`: older launchers check that before
+they let an update replace them.
 
 ## Before the first release (once)
 

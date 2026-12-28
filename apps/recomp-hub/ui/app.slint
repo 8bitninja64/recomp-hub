@@ -352,6 +352,8 @@ export component AppWindow inherits Window {
     in property <string> upd-stage;
     in property <float> upd-progress;
     in property <bool> upd-can-cancel;
+    // The update replaced the launcher or the game's manifest: only a restart uses the new one.
+    in property <bool> upd-restart;
 
     // Diagnostics
     in property <string> diag-summary;
@@ -1517,6 +1519,16 @@ export component AppWindow inherits Window {
                     Body { text: root.upd-checked; }
                     if root.upd-message != "": Text { text: root.upd-message; color: Theme.text; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
                     if root.upd-error != "": Text { text: root.upd-error; color: Theme.danger; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+                    if root.upd-restart: HorizontalLayout {
+                        alignment: start;
+                        HubButton {
+                            text: @tr("Restart {}", Brand.name);
+                            primary: true;
+                            autofocus: true;
+                            enabled: root.upd-busy == 0 && !root.playing;
+                            clicked => { root.update-action(7); }
+                        }
+                    }
 
                     // Installing or returning to the previous version.
                     if root.upd-busy >= 2: VerticalLayout {
@@ -1555,8 +1567,8 @@ export component AppWindow inherits Window {
                                 spacing: 14 * Theme.u;
                                 HubButton {
                                     text: root.upd-install-label;
-                                    primary: true;
-                                    autofocus: true;
+                                    primary: !root.upd-restart;
+                                    autofocus: !root.upd-restart;
                                     enabled: root.upd-busy == 0 && !root.playing;
                                     clicked => { root.update-action(1); }
                                 }
@@ -1566,9 +1578,9 @@ export component AppWindow inherits Window {
                         Rectangle { height: 6 * Theme.u; }
                         HubButton {
                             text: @tr("Check for updates");
-                            primary: root.upd-install-label == "";
+                            primary: root.upd-install-label == "" && !root.upd-restart;
                             // Also when Install is shown but disabled (the game runs).
-                            autofocus: root.upd-install-label == "" || root.playing;
+                            autofocus: (root.upd-install-label == "" && !root.upd-restart) || root.playing;
                             enabled: root.upd-busy == 0;
                             clicked => { root.update-action(0); }
                         }

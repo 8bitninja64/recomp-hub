@@ -48,16 +48,15 @@ recover   on start-up: an interrupted install (journal still "installing") is ro
    unpack to more than 1 GiB is refused (the xz decoder holds a whole block in memory), as are
    xz filter chains other than plain LZMA2. Zip entries must be stored or deflated and not
    encrypted.
-6. **Never replaced (preserve set):** `updates.preserve`, `recomp-hub.toml` (always, in Phase 2:
-   a package's manifest is skipped and the skip is noted in `.recomp-hub/update.log`),
-   `recomp-hub` / `recomp-hub.exe` (the launcher does not update itself in Phase 2), `recomp-hub.portable`,
+6. **Never replaced (preserve set):** `updates.preserve`, `recomp-hub.portable`,
    `recomp-hub-data/`, `.recomp-hub/`, `*.recomp-hub-backup`, `paths.config`, `paths.mods`,
    `paths.portable_marker`, `paths.portable_data`, and any path of `paths.saves/logs/cache`
    or a chosen input that lies inside the game folder. Matching is case-insensitive on path
-   components, and a preserved folder also preserves everything below it.
+   components, and a preserved folder also preserves everything below it. The launcher and
+   `recomp-hub.toml` have rules of their own, see "The launcher and its manifest".
 7. **No deletion of old files** that the new version does not contain (they are left alone).
 8. **Nothing from a package is executed**, except the installed game program with
-   `version_args` (a program the player runs anyway). No install scripts, no shell.
+   `version_args` and the package's launcher with `--version` (programs the player runs anyway). No install scripts, no shell.
 9. **Not while playing:** the caller refuses to install or roll back while the game runs.
 
 ### Transaction
@@ -69,10 +68,12 @@ Work folder `<game_dir>/.recomp-hub/` (same volume, preserved):
 .recomp-hub/backup/...          the files the last update replaced (relative paths) + backup.json
 .recomp-hub/backup-next/...     the backup being built by the running install
 .recomp-hub/removed/...         files moved aside by a running rollback
-.recomp-hub/journal.json        { kind: install|rollback, state, from, to, created_unix }
+.recomp-hub/retired/<n>/...     a launcher replaced while it ran (removed at a later start)
+.recomp-hub/update.lock         locked while a transaction runs
+.recomp-hub/journal.json        { kind: install|rollback, state, from, to, created_unix, locked }
 .recomp-hub/journal.log         one line per step: "mv\t<src>\t<dst>" or "mkdir\t<dir>"
 .recomp-hub/install.json        InstallRecord of the version Recomp Hub installed last
-.recomp-hub/update.log          notes (files skipped because they are preserved)
+.recomp-hub/update.log          notes (files skipped, and why)
 ```
 
 Journal states: `installing` / `rolling-back` (a transaction is running or was interrupted),
@@ -106,6 +107,32 @@ refused, so the backup stays the last version that was prepared.
 
 `recover()` runs at start-up and before every update or rollback: a journal still in
 `installing` or `rolling-back` is undone and marked `rolled-back`.
+
+### The launcher and its manifest
+
+Since 0.3.0 an update also replaces the running launcher (whatever its file is called) and
+`recomp-hub.toml` (`hub-update/src/launcher.rs`), unless `updates.preserve` names them. A launcher
+in the game folder that is not the running one is a file like any other.
+
+- **Checks.** The staged launcher must start with `--version` and answer as a launcher. The
+  manifest must be at most 256 KiB, be TOML and have the same `game.id`. If the launcher is not
+  replaced too, the running one must accept the manifest in full; if it is, newer fields are
+  allowed, since the package brings the launcher that knows them. A file that fails is left as it
+  was, with a note in `update.log`; the game's files are still installed.
+- **Order.** Both are swapped last, after the game's files were hashed and the version check
+  passed: launcher first, then manifest.
+- **The running program.** Windows can rename a running program but not delete it, nor rename a
+  folder that holds it. So the backup gets a copy (hashed), the running file is moved to
+  `retired/<n>/`, and the new one takes its place. The moves are ordinary log lines; the copy
+  needs none. A rollback does the same in the other direction.
+- **After a crash.** The manifest can be missing at that moment, so `recover_before_load()` runs
+  before Recomp Hub looks for it. It acts only when the journal says its owner held `update.lock`
+  and nobody holds it now, so it never undoes a transaction that is still running.
+  **Limit:** a crash exactly between the two renames of the launcher leaves the folder without
+  one. The old program is then in `.recomp-hub/retired/`; moved back, it undoes the rest.
+- **Restart.** The running process is still the old launcher with the old manifest. The Updates
+  page and the home screen say so and offer a restart (the game's lock is released first).
+- `install.json` leaves both files out, so a launcher replaced by hand is not reported as damage.
 
 ### State
 

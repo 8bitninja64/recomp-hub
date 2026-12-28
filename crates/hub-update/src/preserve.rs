@@ -10,11 +10,9 @@ pub struct PreserveSet {
     pub paths: Vec<String>,
 }
 
-/// Always preserved, for every game.
+/// Always preserved, for every game. Not the launcher's program and `recomp-hub.toml`: an update
+/// replaces them with checks of their own (launcher.rs) unless `updates.preserve` names them.
 pub const ALWAYS: &[&str] = &[
-    "recomp-hub.toml",
-    "recomp-hub",
-    "recomp-hub.exe",
     "recomp-hub.portable",
     "recomp-hub-data",
     ".recomp-hub",
@@ -27,7 +25,6 @@ impl PreserveSet {
     /// [`ALWAYS`], `updates.preserve`, and every manifest path (config, mods, portable marker,
     /// portable data, saves, logs, cache, shaders.cache, diagnostics paths) and every chosen
     /// input that resolves to a place inside `ctx.game_dir`. `inputs` are the chosen input paths.
-    /// The running launcher's own file is added too when it lies inside the game folder.
     pub fn for_game(ctx: &GameContext, inputs: &[std::path::PathBuf]) -> PreserveSet {
         let mut set = PreserveSet::default();
         for path in ALWAYS {
@@ -80,10 +77,6 @@ impl PreserveSet {
         let mut resolved: Vec<PathBuf> = templates.iter().filter_map(|t| ctx.resolve_path(t).ok()).collect();
         if let Ok(data) = ctx.data_dir() {
             resolved.push(data);
-        }
-        // The running launcher, whatever its file is called (the launcher does not update itself).
-        if let Ok(exe) = std::env::current_exe() {
-            resolved.push(exe);
         }
         resolved.extend(inputs.iter().cloned());
         for path in resolved {
@@ -141,7 +134,7 @@ fn components(relative: &str) -> Vec<String> {
 /// `path` relative to `game_dir` (lower-case, `/`), when it lies strictly inside it. Compared
 /// lexically after making both absolute, and also after resolving links when both exist, so a
 /// path counts as inside if either view says so (preserving more is the safe side).
-fn relative_inside(game_dir: &Path, path: &Path) -> Vec<String> {
+pub(crate) fn relative_inside(game_dir: &Path, path: &Path) -> Vec<String> {
     let mut out = Vec::new();
     if let (Some(root), Some(p)) = (lexical(game_dir), lexical(path))
         && let Some(rel) = strip(&root, &p)
@@ -312,15 +305,17 @@ preserve = ["Keep/This", "notes.txt"]
         assert!(set.contains("../x"));
     }
 
-    /// The running launcher is never replaced, whatever its file is called.
+    /// The launcher and the manifest are left to launcher.rs, unless the game keeps them itself.
     #[test]
-    fn the_running_launcher_is_preserved() {
+    fn the_launcher_and_manifest_are_kept_only_when_the_game_says_so() {
         let exe = std::env::current_exe().unwrap();
         let game = exe.parent().unwrap();
-        let ctx = context(game, M);
-        let set = PreserveSet::for_game(&ctx, &[]);
         let name = exe.file_name().unwrap().to_string_lossy().to_uppercase();
-        assert!(set.contains(&name), "{name} not in {:?}", set.paths);
+        let set = PreserveSet::for_game(&context(game, M), &[]);
+        assert!(!set.contains(&name) && !set.contains("recomp-hub.toml") && !set.contains("recomp-hub.exe"), "{:?}", set.paths);
+        let keep = M.replace("\"notes.txt\"]", "\"notes.txt\", \"recomp-hub.toml\", \"launcher.exe\"]");
+        let set = PreserveSet::for_game(&context(game, &keep), &[]);
+        assert!(set.contains("recomp-hub.toml") && set.contains("Launcher.exe"));
     }
 
     #[test]

@@ -21,6 +21,7 @@ tar.workspace = true
 lzma-rs.workspace = true
 flate2.workspace = true
 fs4.workspace = true
+toml.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -6,6 +6,8 @@
 //! staging/<tag>/                extracted package
 //! backup/                       the files the last update replaced (relative paths) + backup.json
 //! backup-next/                  the backup being built by the running install
+//! retired/<n>/                  a launcher that was replaced while it ran (removed at a later start)
+//! update.lock                   locked while a transaction runs
 //! removed/                      files moved aside by a running rollback
 //! journal.json                  { kind, state: installing|rolling-back|committed|rolled-back, from, to }
 //! journal.log                   one line per step: "mv\t<src>\t<dst>" or "mkdir\t<dir>"
@@ -19,6 +21,7 @@
 //! with `/` separators.
 
 use crate::github::{Candidate, GitHub};
+use crate::launcher;
 use crate::preserve::PreserveSet;
 use crate::{Stage, UpdateError};
 use hub_core::GameContext;
@@ -36,6 +39,8 @@ const STAGING: &str = ".recomp-hub/staging";
 const BACKUP: &str = ".recomp-hub/backup";
 const BACKUP_NEXT: &str = ".recomp-hub/backup-next";
 const REMOVED: &str = ".recomp-hub/removed";
+const RETIRED: &str = ".recomp-hub/retired";
+const LOCK: &str = ".recomp-hub/update.lock";
 const JOURNAL: &str = ".recomp-hub/journal.json";
 const JOURNAL_LOG: &str = ".recomp-hub/journal.log";
 const INSTALL: &str = ".recomp-hub/install.json";
@@ -119,40 +124,7 @@ pub fn version_from_program(ctx: &GameContext) -> Option<String> {
             command.env(key, value);
         }
     }
-    command.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
-    let mut child = command.spawn().ok()?;
-    let stdout = child.stdout.take()?;
-    let (send, receive) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let mut stdout = stdout;
-        let _ = (&mut stdout).take(4096).read_to_end(&mut bytes);
-        let _ = send.send(bytes);
-        // Keep draining so a talkative program never blocks on a full pipe.
-        let _ = std::io::copy(&mut stdout, &mut std::io::sink());
-    });
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if started.elapsed() < Duration::from_secs(10) => std::thread::sleep(Duration::from_millis(20)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    }
-    // A program that leaves a child holding its output open is not waited for.
-    let bytes = receive.recv_timeout(Duration::from_secs(2)).ok()?;
-    let text = String::from_utf8_lossy(&bytes);
-    let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
-    let line: String = line.chars().take(100).collect();
+    let (_, line) = launcher::first_line(&mut command)?;
     let line = line.trim().to_string();
     crate::version::Version::parse(&line).map(|_| line)
 }
@@ -207,9 +179,15 @@ pub fn run_update(
     }
 
     // Stage the package next to the game, so installing is a series of renames.
-    let staging = game_dir.join(STAGING).join(&tag_folder);
-    remove_tree(&game_dir.join(STAGING))?;
+    // What cannot be removed (a launcher still running from there after an undone update) stays;
+    // the package then gets a folder of its own.
+    let _ = remove_tree(&game_dir.join(STAGING));
     fs::create_dir_all(game_dir.join(STAGING))?;
+    let staging = (0..100)
+        .map(|n| if n == 0 { tag_folder.clone() } else { format!("{tag_folder}-{n}") })
+        .map(|name| game_dir.join(STAGING).join(name))
+        .find(|path| path.symlink_metadata().is_err())
+        .ok_or_else(|| UpdateError::Io("The update's work folder could not be cleared.".into()))?;
     let staged = stage_package(&downloaded, kind.filter(|_| candidate.archive), &staging, &program, &expected_sha, on_stage, cancel);
     let (root, files) = match staged {
         Ok(v) => v,
@@ -234,7 +212,7 @@ pub fn run_update(
         asset: asset.name.clone(),
         asset_sha256: expected_sha,
     };
-    let result = install_staged(ctx, &root, &files, &info, &inputs, on_stage, None);
+    let result = install_staged(ctx, &root, &files, &info, &inputs, &Launcher::running(game_dir), on_stage, None);
     // After a failed undo the staging folder may hold files the next recover puts back.
     if !unfinished(game_dir) {
         let _ = remove_tree(&game_dir.join(STAGING));
@@ -306,12 +284,19 @@ fn stage_package(
 /// Puts back the previous version from `backup/` (and moves aside the files the update added
 /// that the old version did not have). Returns the restored version.
 pub fn rollback(game_dir: &Path, on_stage: &mut dyn FnMut(Stage)) -> Result<Option<String>, UpdateError> {
+    rollback_with(game_dir, &Launcher::running(game_dir), on_stage)
+}
+
+fn rollback_with(game_dir: &Path, launcher: &Launcher, on_stage: &mut dyn FnMut(Stage)) -> Result<Option<String>, UpdateError> {
     recover(game_dir)?;
     let info = read_backup_info(game_dir).ok_or(UpdateError::NoBackup)?;
     let current = InstallRecord::load(game_dir).map(|r| r.version);
     let mut tx = Tx::begin(game_dir, Kind::Rollback, current, info.version.clone(), None)?;
-    match rollback_steps(&mut tx, &info, on_stage).and_then(|()| tx.commit()) {
+    match rollback_steps(&mut tx, &info, launcher, on_stage).and_then(|()| tx.commit()) {
         Ok(()) => {
+            if info.replaced.iter().chain(&info.added).any(|rel| launcher.is(rel) || is_manifest(rel)) {
+                launcher::mark_replaced();
+            }
             finish_commit(game_dir, Kind::Rollback);
             // Folders the update created, now empty again (newest first).
             for dir in info.created_dirs.iter().rev() {
@@ -325,14 +310,15 @@ pub fn rollback(game_dir: &Path, on_stage: &mut dyn FnMut(Stage)) -> Result<Opti
     }
 }
 
-fn rollback_steps(tx: &mut Tx, info: &BackupInfo, on_stage: &mut dyn FnMut(Stage)) -> Result<(), UpdateError> {
+fn rollback_steps(tx: &mut Tx, info: &BackupInfo, launcher: &Launcher, on_stage: &mut dyn FnMut(Stage)) -> Result<(), UpdateError> {
     let game_dir = tx.game_dir.clone();
     let total = (info.added.len() + info.replaced.len()) as u64;
     let mut done = 0;
     for rel in &info.added {
         check_rel(rel)?;
         let path = join(&game_dir, rel);
-        if path.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
+        // A launcher the update brought stays while it is the one running: the player needs it.
+        if !launcher.is(rel) && path.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
             tx.mv(rel, &format!("{REMOVED}/{rel}"))?;
         }
         done += 1;
@@ -347,6 +333,7 @@ fn rollback_steps(tx: &mut Tx, info: &BackupInfo, on_stage: &mut dyn FnMut(Stage
         let path = join(&game_dir, rel);
         match path.symlink_metadata() {
             Ok(m) if m.is_dir() => return Err(UpdateError::InstallFailed(format!("{rel} is now a folder"))),
+            Ok(_) if launcher.is(rel) => tx.retire(rel)?,
             Ok(_) => tx.mv(rel, &format!("{REMOVED}/{rel}"))?,
             Err(_) => {}
         }
@@ -371,7 +358,34 @@ pub fn recover(game_dir: &Path) -> Result<Option<String>, UpdateError> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e.into()),
     };
-    let journal: Journal = serde_json::from_slice(&bytes)
+    let result = recover_journal(game_dir, &bytes);
+    if result.is_ok() {
+        // Replaced launchers are needed no more (one that still runs stays until a later start).
+        let _ = remove_tree(&game_dir.join(RETIRED));
+    }
+    result
+}
+
+/// [`recover`] for a folder whose manifest was not read yet. An update cut off while it replaced
+/// `recomp-hub.toml` leaves none, or one for another launcher, so the game could not be opened
+/// and never repaired. Does nothing unless the transaction is known to have stopped: the journal
+/// says its owner holds the lock file, and nobody does.
+pub fn recover_before_load(game_dir: &Path) -> Result<Option<String>, UpdateError> {
+    let interrupted = fs::read(game_dir.join(JOURNAL))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Journal>(&bytes).ok())
+        .is_some_and(|j| j.locked && (j.state == STATE_INSTALLING || j.state == STATE_ROLLING_BACK));
+    if !interrupted {
+        return Ok(None);
+    }
+    match lock_work(game_dir, Duration::ZERO) {
+        Ok(Some(_lock)) => recover(game_dir),
+        _ => Ok(None),
+    }
+}
+
+fn recover_journal(game_dir: &Path, bytes: &[u8]) -> Result<Option<String>, UpdateError> {
+    let journal: Journal = serde_json::from_slice(bytes)
         .map_err(|_| UpdateError::Io("The update journal is damaged. Run Repair or reinstall the game.".into()))?;
     match journal.state.as_str() {
         STATE_COMMITTED => {
@@ -408,15 +422,41 @@ pub(crate) struct PackageInfo {
     pub asset_sha256: String,
 }
 
+/// The running launcher, as far as a transaction needs it.
+pub(crate) struct Launcher {
+    /// Its path relative to the game folder, lower case; None when it runs from elsewhere (then
+    /// a launcher in the game folder is a file like any other).
+    relative: Vec<String>,
+    /// Whether a staged launcher may replace it.
+    starts: fn(&Path) -> bool,
+}
+
+impl Launcher {
+    fn running(game_dir: &Path) -> Launcher {
+        let relative = launcher::program_path().map(|p| crate::preserve::relative_inside(game_dir, p)).unwrap_or_default();
+        Launcher { relative, starts: launcher::starts }
+    }
+
+    fn is(&self, rel: &str) -> bool {
+        self.relative.contains(&rel.to_lowercase())
+    }
+}
+
+fn is_manifest(rel: &str) -> bool {
+    rel.eq_ignore_ascii_case(hub_manifest::FILE_NAME)
+}
+
 /// Installs the files of `staged_root` (inside `<game_dir>/.recomp-hub/staging/`) as one
 /// transaction. `files` are relative to `staged_root` with their SHA-256. `crash_after` (tests)
 /// stops after that many logged steps without undoing anything, as a crash would.
+#[allow(clippy::too_many_arguments)] // one caller besides the tests
 pub(crate) fn install_staged(
     ctx: &GameContext,
     staged_root: &Path,
     files: &[(String, String)],
     info: &PackageInfo,
     inputs: &[PathBuf],
+    launcher: &Launcher,
     on_stage: &mut dyn FnMut(Stage),
     crash_after: Option<usize>,
 ) -> Result<InstallRecord, UpdateError> {
@@ -431,19 +471,42 @@ pub(crate) fn install_staged(
 
     let mut plan: Vec<(String, String)> = Vec::new();
     let mut notes = Vec::new();
+    let mut new_launcher = None;
+    let mut new_manifest = None;
     for (rel, sha) in files {
         let rel = normalise(rel);
         check_rel(&rel)?;
-        if rel.eq_ignore_ascii_case(hub_manifest::FILE_NAME) {
-            notes.push(format!("skipped {rel}: the game's manifest is never replaced by an update"));
-        } else if preserve.contains(&rel) {
+        if preserve.contains(&rel) {
             notes.push(format!("kept {rel}: preserved"));
+        } else if launcher.is(&rel) {
+            new_launcher = Some((rel, sha.to_lowercase()));
+        } else if is_manifest(&rel) {
+            new_manifest = Some((rel, sha.to_lowercase()));
         } else {
             plan.push((rel, sha.to_lowercase()));
         }
     }
     plan.sort();
-    if plan.is_empty() {
+    // The launcher's own files go last, so a crash before them leaves a launcher that can undo
+    // the rest, and the manifest after the launcher that reads it.
+    let mut own: Vec<(String, String)> = Vec::new();
+    if let Some((rel, sha)) = new_launcher {
+        let staged = join(staged_root, &rel);
+        #[cfg(unix)]
+        make_runnable(&staged);
+        if (launcher.starts)(&staged) {
+            own.push((rel, sha));
+        } else {
+            notes.push(format!("kept {rel}: the package's launcher does not start on this system"));
+        }
+    }
+    if let Some((rel, sha)) = new_manifest {
+        match launcher::manifest_problem(ctx, &join(staged_root, &rel), !own.is_empty()) {
+            None => own.push((rel, sha)),
+            Some(why) => notes.push(format!("skipped {rel}: {why}")),
+        }
+    }
+    if plan.is_empty() && own.is_empty() {
         return Err(UpdateError::InstallFailed("the package has no files to install".into()));
     }
 
@@ -457,15 +520,14 @@ pub(crate) fn install_staged(
 
     let mut replaced = Vec::new();
     let mut added = Vec::new();
-    let steps = install_steps(&mut tx, &staged_rel, &plan, &mut replaced, &mut added, on_stage);
+    let total = (plan.len() + own.len()) as u64;
+    let mut done = 0;
+    let steps = install_steps(&mut tx, &staged_rel, &plan, launcher, &mut replaced, &mut added, &mut || {
+        done += 1;
+        on_stage(Stage::Installing { done, total });
+    });
     let result = steps.and_then(|()| {
-        // Every placed file must be exactly the staged one.
-        for (rel, sha) in &plan {
-            let found = hash_file(&join(game_dir, rel)).map_err(|e| UpdateError::InstallFailed(format!("{rel}: {e}")))?;
-            if found != *sha {
-                return Err(UpdateError::InstallFailed(format!("{rel} was not written correctly")));
-            }
-        }
+        check_placed(game_dir, &plan)?;
         if ctx.manifest.updates.as_ref().is_some_and(|u| u.version_args.is_some()) {
             on_stage(Stage::CheckingVersion);
             match version_from_program(ctx) {
@@ -476,6 +538,11 @@ pub(crate) fn install_staged(
                 Some(_) => {}
             }
         }
+        install_steps(&mut tx, &staged_rel, &own, launcher, &mut replaced, &mut added, &mut || {
+            done += 1;
+            on_stage(Stage::Installing { done, total });
+        })?;
+        check_placed(game_dir, &own)?;
         let backup = BackupInfo {
             version: from.clone(),
             replaced: replaced.clone(),
@@ -491,6 +558,7 @@ pub(crate) fn install_staged(
             asset: info.asset.clone(),
             asset_sha256: info.asset_sha256.clone(),
             installed_unix: hub_core::launch::unix_now(),
+            // Without the launcher's own files: the player may put a newer launcher there.
             files: plan.iter().cloned().collect(),
         };
         tx.replace_install_record(Some(&record))?;
@@ -498,6 +566,9 @@ pub(crate) fn install_staged(
     });
     match result.and_then(|record| tx.commit().map(|()| record)) {
         Ok(record) => {
+            if !own.is_empty() {
+                launcher::mark_replaced();
+            }
             finish_commit(game_dir, Kind::Install);
             Ok(record)
         }
@@ -507,17 +578,36 @@ pub(crate) fn install_staged(
     }
 }
 
+/// Every placed file must be exactly the staged one.
+fn check_placed(game_dir: &Path, plan: &[(String, String)]) -> Result<(), UpdateError> {
+    for (rel, sha) in plan {
+        let found = hash_file(&join(game_dir, rel)).map_err(|e| UpdateError::InstallFailed(format!("{rel}: {e}")))?;
+        if found != *sha {
+            return Err(UpdateError::InstallFailed(format!("{rel} was not written correctly")));
+        }
+    }
+    Ok(())
+}
+
+/// The launcher was running, so the player could start it: a package that lost the permission
+/// (a zip made on Windows) must not take that away.
+#[cfg(unix)]
+fn make_runnable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o755));
+}
+
 fn install_steps(
     tx: &mut Tx,
     staged_rel: &str,
     plan: &[(String, String)],
+    launcher: &Launcher,
     replaced: &mut Vec<String>,
     added: &mut Vec<String>,
-    on_stage: &mut dyn FnMut(Stage),
+    placed: &mut dyn FnMut(),
 ) -> Result<(), UpdateError> {
     let game_dir = tx.game_dir.clone();
-    let total = plan.len() as u64;
-    for (done, (rel, _)) in plan.iter().enumerate() {
+    for (rel, _) in plan {
         let source = format!("{staged_rel}/{rel}");
         if !join(&game_dir, &source).symlink_metadata().is_ok_and(|m| m.is_file()) {
             return Err(UpdateError::InstallFailed(format!("{rel} is missing from the package")));
@@ -527,13 +617,20 @@ fn install_steps(
                 return Err(UpdateError::InstallFailed(format!("{rel} is a folder in the game but a file in the update")));
             }
             Ok(_) => {
-                tx.mv(rel, &format!("{BACKUP_NEXT}/{rel}"))?;
+                if launcher.is(rel) {
+                    // A running program can be renamed but, on Windows, not deleted, nor can a
+                    // folder holding it be renamed: the backup gets a copy instead.
+                    tx.copy(rel, &format!("{BACKUP_NEXT}/{rel}"))?;
+                    tx.retire(rel)?;
+                } else {
+                    tx.mv(rel, &format!("{BACKUP_NEXT}/{rel}"))?;
+                }
                 replaced.push(rel.clone());
             }
             Err(_) => added.push(rel.clone()),
         }
         tx.mv(&source, rel)?;
-        on_stage(Stage::Installing { done: done as u64 + 1, total });
+        placed();
     }
     Ok(())
 }
@@ -562,7 +659,7 @@ fn cleanup_after_undo(game_dir: &Path) {
     let _ = remove_tree(&game_dir.join(STAGING));
     let _ = fs::remove_file(game_dir.join(INSTALL_NEW));
     // Only folders are left there after a complete undo; anything else is kept.
-    for dir in [BACKUP_NEXT, REMOVED] {
+    for dir in [BACKUP_NEXT, REMOVED, RETIRED] {
         let path = game_dir.join(dir);
         remove_empty_dirs(&path);
     }
@@ -592,6 +689,9 @@ struct Journal {
     from: Option<String>,
     to: Option<String>,
     created_unix: u64,
+    /// The transaction holds [`LOCK`] while it runs (versions before 0.3.0 did not).
+    #[serde(default)]
+    locked: bool,
 }
 
 /// `.recomp-hub/backup/backup.json`.
@@ -627,6 +727,23 @@ fn write_journal(game_dir: &Path, journal: &Journal) -> std::io::Result<()> {
     write_atomic(&game_dir.join(JOURNAL), &serde_json::to_vec_pretty(journal).map_err(io_other)?)
 }
 
+/// Takes the transaction lock, trying for `wait`. None: this file system has no locks. The lock
+/// ends with the process, so a crash leaves none.
+fn lock_work(game_dir: &Path, wait: Duration) -> Result<Option<File>, UpdateError> {
+    let file = OpenOptions::new().create(true).truncate(false).write(true).open(game_dir.join(LOCK))?;
+    let started = Instant::now();
+    loop {
+        match fs4::FileExt::try_lock(&file) {
+            Ok(()) => return Ok(Some(file)),
+            Err(fs4::TryLockError::Error(_)) => return Ok(None),
+            Err(fs4::TryLockError::WouldBlock) if started.elapsed() < wait => std::thread::sleep(Duration::from_millis(20)),
+            Err(fs4::TryLockError::WouldBlock) => {
+                return Err(UpdateError::Io("Another launcher is changing this game's files. Wait until it is finished.".into()));
+            }
+        }
+    }
+}
+
 /// A running transaction: every change goes through [`Tx::mv`] so it can be undone.
 struct Tx {
     game_dir: PathBuf,
@@ -640,17 +757,23 @@ struct Tx {
     created_dirs: Vec<String>,
     /// Folders whose entries this transaction renamed (synced before commit on Unix).
     touched: std::collections::BTreeSet<PathBuf>,
+    /// Copies made for the backup (removed when the transaction is undone).
+    copies: Vec<String>,
+    /// Held until the transaction ends.
+    _lock: Option<File>,
 }
 
 impl Tx {
     fn begin(game_dir: &Path, kind: Kind, from: Option<String>, to: Option<String>, crash_after: Option<usize>) -> Result<Tx, UpdateError> {
         fs::create_dir_all(game_dir.join(WORK))?;
         let root = fs::canonicalize(game_dir)?;
+        // Waits a moment: a process that is just starting can hold a copy of an old handle.
+        let lock = lock_work(game_dir, Duration::from_secs(2))?;
         let state = match kind {
             Kind::Install => STATE_INSTALLING,
             Kind::Rollback => STATE_ROLLING_BACK,
         };
-        let journal = Journal { kind, state: state.into(), from, to, created_unix: hub_core::launch::unix_now() };
+        let journal = Journal { kind, state: state.into(), from, to, created_unix: hub_core::launch::unix_now(), locked: lock.is_some() };
         // The log is emptied before the journal says a transaction runs, so an old log is never
         // undone by mistake.
         let log = File::create(game_dir.join(JOURNAL_LOG))?;
@@ -666,6 +789,8 @@ impl Tx {
             crashed: false,
             created_dirs: Vec::new(),
             touched: Default::default(),
+            copies: Vec::new(),
+            _lock: lock,
         })
     }
 
@@ -730,6 +855,29 @@ impl Tx {
         fs::rename(join(&self.game_dir, src), join(&self.game_dir, dst)).map_err(|e| move_error(src, &e))
     }
 
+    /// Copies `src` to `dst` below the work folder. Not logged: undoing never needs it.
+    fn copy(&mut self, src: &str, dst: &str) -> Result<(), UpdateError> {
+        self.make_parents(dst)?;
+        self.copies.push(dst.to_string());
+        let (from, to) = (join(&self.game_dir, src), join(&self.game_dir, dst));
+        let failed = |e: std::io::Error| UpdateError::InstallFailed(format!("could not back up {src}: {e}"));
+        fs::copy(&from, &to).map_err(failed)?;
+        if hash_file(&from).map_err(failed)? != hash_file(&to).map_err(failed)? {
+            return Err(UpdateError::InstallFailed(format!("the backup of {src} was not written correctly")));
+        }
+        Ok(())
+    }
+
+    /// Moves the running launcher aside, to a place of its own below [`RETIRED`].
+    fn retire(&mut self, rel: &str) -> Result<(), UpdateError> {
+        let name = rel.rsplit('/').next().unwrap_or(rel);
+        let free = (0..1000)
+            .map(|n| format!("{RETIRED}/{n}/{name}"))
+            .find(|to| join(&self.game_dir, to).symlink_metadata().is_err())
+            .ok_or_else(|| UpdateError::InstallFailed("no place to move the launcher to".into()))?;
+        self.mv(rel, &free)
+    }
+
     /// Replaces `install.json` through the log (old one aside, new one written then moved in).
     fn replace_install_record(&mut self, record: Option<&InstallRecord>) -> Result<(), UpdateError> {
         if self.game_dir.join(INSTALL).exists() {
@@ -768,6 +916,9 @@ impl Tx {
     fn abort(&mut self, error: UpdateError) -> UpdateError {
         match undo_log(&self.game_dir) {
             Ok(()) => {
+                for copy in &self.copies {
+                    let _ = fs::remove_file(join(&self.game_dir, copy));
+                }
                 cleanup_after_undo(&self.game_dir);
                 self.journal.state = STATE_ROLLED_BACK.into();
                 let _ = write_journal(&self.game_dir, &self.journal);
@@ -1093,6 +1244,17 @@ preserve = ["notes.txt"]
         PackageInfo { version: tag.into(), tag: tag.into(), asset: "t.zip".into(), asset_sha256: "ab".repeat(32) }
     }
 
+    /// A launcher that is not in the game folder.
+    fn elsewhere() -> Launcher {
+        Launcher { relative: Vec::new(), starts: |_| panic!("no launcher to check") }
+    }
+
+    /// The game's launcher, running from the game folder. The new one "starts" when its content
+    /// says so.
+    fn in_game() -> Launcher {
+        Launcher { relative: vec!["launcher.exe".into()], starts: |p| fs::read(p).is_ok_and(|b| b.starts_with(b"works")) }
+    }
+
     /// Every file outside `.recomp-hub`, with its content.
     fn snapshot(dir: &Path) -> BTreeMap<String, Vec<u8>> {
         fn walk(base: &Path, path: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
@@ -1137,7 +1299,7 @@ preserve = ["notes.txt"]
 
     fn install(ctx: &GameContext, tag: &str) -> Result<InstallRecord, UpdateError> {
         let (root, files) = new_package(&ctx.game_dir, tag);
-        install_staged(ctx, &root, &files, &info(tag), &[], &mut |_| {}, None)
+        install_staged(ctx, &root, &files, &info(tag), &[], &elsewhere(), &mut |_| {}, None)
     }
 
     #[test]
@@ -1149,7 +1311,7 @@ preserve = ["notes.txt"]
         let manifest_before = read(dir, "recomp-hub.toml");
         let mut stages = Vec::new();
         let (root, files) = new_package(dir, "v2.0.0");
-        let record = install_staged(&ctx, &root, &files, &info("v2.0.0"), &[], &mut |s| stages.push(s), None).unwrap();
+        let record = install_staged(&ctx, &root, &files, &info("v2.0.0"), &[], &elsewhere(), &mut |s| stages.push(s), None).unwrap();
 
         assert_eq!(read(dir, PROGRAM), b"new program");
         assert_eq!(read(dir, "data/a.txt"), b"new a");
@@ -1199,7 +1361,7 @@ preserve = ["notes.txt"]
         let dirs_before = dirs(dir);
         let (root, mut files) = new_package(dir, "v2");
         files.iter_mut().find(|(r, _)| r == "extra/c.txt").unwrap().1 = sha(b"something else");
-        let err = install_staged(&ctx, &root, &files, &info("v2"), &[], &mut |_| {}, None).unwrap_err();
+        let err = install_staged(&ctx, &root, &files, &info("v2"), &[], &elsewhere(), &mut |_| {}, None).unwrap_err();
         assert!(matches!(&err, UpdateError::InstallFailed(m) if m.contains("extra/c.txt")), "{err}");
         assert_eq!(snapshot(dir), before);
         assert_eq!(dirs(dir), dirs_before);
@@ -1246,7 +1408,7 @@ preserve = ["notes.txt"]
             old_game(dir);
             let before = snapshot(dir);
             let (root, files) = new_package(dir, "v2");
-            assert!(install_staged(&ctx, &root, &files, &info("v2"), &[], &mut |_| {}, Some(steps)).is_err());
+            assert!(install_staged(&ctx, &root, &files, &info("v2"), &[], &elsewhere(), &mut |_| {}, Some(steps)).is_err());
             assert!(unfinished(dir));
             changed_any |= snapshot(dir) != before;
             let message = recover(dir).unwrap().unwrap();
@@ -1278,7 +1440,7 @@ preserve = ["notes.txt"]
             old_game(dir);
             let before = full_state(dir);
             let (root, files) = new_package(dir, "v2");
-            match install_staged(&ctx, &root, &files, &info("v2"), &[], &mut |_| {}, Some(k)) {
+            match install_staged(&ctx, &root, &files, &info("v2"), &[], &elsewhere(), &mut |_| {}, Some(k)) {
                 Ok(_) => break,
                 Err(_) => crashes += 1,
             }
@@ -1306,7 +1468,7 @@ preserve = ["notes.txt"]
             install(&ctx, "v2").unwrap();
             let before = full_state(dir);
             let (root, files) = stage(dir, "v3", &[(PROGRAM, b"program 3"), ("data/a.txt", b"a 3"), ("new/deep/three.txt", b"3")]);
-            if install_staged(&ctx, &root, &files, &info("v3"), &[], &mut |_| {}, Some(k)).is_ok() {
+            if install_staged(&ctx, &root, &files, &info("v3"), &[], &elsewhere(), &mut |_| {}, Some(k)).is_ok() {
                 break;
             }
             recover(dir).unwrap().unwrap();
@@ -1330,7 +1492,7 @@ preserve = ["notes.txt"]
             let installed = full_state(dir);
             let info = read_backup_info(dir).unwrap();
             let mut tx = Tx::begin(dir, Kind::Rollback, Some("v2".into()), None, Some(k)).unwrap();
-            let steps = rollback_steps(&mut tx, &info, &mut |_| {}).and_then(|()| tx.commit());
+            let steps = rollback_steps(&mut tx, &info, &elsewhere(), &mut |_| {}).and_then(|()| tx.commit());
             if steps.is_ok() {
                 break;
             }
@@ -1357,7 +1519,7 @@ preserve = ["notes.txt"]
         let mut on_stage = |_: Stage| {
             let _ = fs::create_dir_all(block.join("x"));
         };
-        let err = install_staged(&ctx, &root, &files, &info("v2"), &[], &mut on_stage, None).unwrap_err();
+        let err = install_staged(&ctx, &root, &files, &info("v2"), &[], &elsewhere(), &mut on_stage, None).unwrap_err();
         assert!(matches!(err, UpdateError::InstallFailed(_)), "{err}");
         assert_eq!(full_state(dir), before);
         fs::remove_dir_all(&block).unwrap();
@@ -1382,7 +1544,7 @@ preserve = ["notes.txt"]
         let dir = tmp.path();
         write(dir, ".recomp-hub/backup-next/a.txt", b"old");
         write(dir, "a.txt", b"new");
-        let journal = Journal { kind: Kind::Install, state: STATE_INSTALLING.into(), from: None, to: None, created_unix: 0 };
+        let journal = Journal { kind: Kind::Install, state: STATE_INSTALLING.into(), from: None, to: None, created_unix: 0, locked: false };
         write_journal(dir, &journal).unwrap();
         // Simulate: a.txt was moved aside, then the new file moved in; then a torn line.
         fs::write(dir.join(JOURNAL_LOG), b"mv\ta.txt\t.recomp-hub/backup-next/a.txt\nmv\t.recomp-hub/staging/v/a.txt\ta.txt\nmv\t.recomp-hub/stag\xE2\x82").unwrap();
@@ -1404,7 +1566,7 @@ preserve = ["notes.txt"]
             old_game(dir);
             let before = full_state(dir);
             let (root, files) = new_package(dir, "v2");
-            if install_staged(&ctx, &root, &files, &info("v2"), &[], &mut |_| {}, Some(k)).is_ok() {
+            if install_staged(&ctx, &root, &files, &info("v2"), &[], &elsewhere(), &mut |_| {}, Some(k)).is_ok() {
                 break;
             }
             // Undo the newest placed file by hand (it went back to staging), then lose staging.
@@ -1453,7 +1615,7 @@ preserve = ["notes.txt"]
         write(dir, "a.txt", b"old");
         write(dir, ".recomp-hub/staging/v/a.txt", b"new");
         // Logged, then crashed before the renames: nothing to undo, nothing lost.
-        let journal = Journal { kind: Kind::Install, state: STATE_INSTALLING.into(), from: None, to: None, created_unix: 0 };
+        let journal = Journal { kind: Kind::Install, state: STATE_INSTALLING.into(), from: None, to: None, created_unix: 0, locked: false };
         write_journal(dir, &journal).unwrap();
         fs::write(dir.join(JOURNAL_LOG), "mkdir\t.recomp-hub/backup-next\nmv\ta.txt\t.recomp-hub/backup-next/a.txt\n").unwrap();
         assert!(recover(dir).unwrap().is_some());
@@ -1502,7 +1664,7 @@ preserve = ["notes.txt"]
         let first = install(&ctx, "v2").unwrap();
         let after_first = snapshot(dir);
         let (root, files) = stage(dir, "v3", &[(PROGRAM, b"program 3"), ("data/a.txt", b"a 3"), ("three.txt", b"3")]);
-        let second = install_staged(&ctx, &root, &files, &info("v3"), &[], &mut |_| {}, None).unwrap();
+        let second = install_staged(&ctx, &root, &files, &info("v3"), &[], &elsewhere(), &mut |_| {}, None).unwrap();
         assert_eq!(InstallRecord::load(dir), Some(second));
         assert_eq!(backup_version(dir), Some("v2".into()));
         assert_eq!(read(dir, &format!("{BACKUP}/data/a.txt")), b"new a");
@@ -1526,7 +1688,7 @@ preserve = ["notes.txt"]
         // Simulate a crash in the middle of a rollback: run part of its steps by hand.
         let info = read_backup_info(dir).unwrap();
         let mut tx = Tx::begin(dir, Kind::Rollback, Some("v2".into()), None, Some(4)).unwrap();
-        assert!(rollback_steps(&mut tx, &info, &mut |_| {}).is_err());
+        assert!(rollback_steps(&mut tx, &info, &elsewhere(), &mut |_| {}).is_err());
         drop(tx);
         assert_ne!(snapshot(dir), installed);
         assert!(recover(dir).unwrap().unwrap().contains("nothing changed"));
@@ -1560,11 +1722,11 @@ preserve = ["notes.txt"]
         let before = snapshot(dir);
         write(dir, "elsewhere/a.txt", b"x");
         let files = vec![("a.txt".to_string(), sha(b"x"))];
-        assert!(install_staged(&ctx, &dir.join("elsewhere"), &files, &info("v2"), &[], &mut |_| {}, None).is_err());
+        assert!(install_staged(&ctx, &dir.join("elsewhere"), &files, &info("v2"), &[], &elsewhere(), &mut |_| {}, None).is_err());
         let (root, _) = stage(dir, "v2", &[("a.txt", b"x")]);
         for bad in ["../a.txt", "a\tb.txt", "C:/a.txt"] {
             let files = vec![(bad.to_string(), sha(b"x"))];
-            assert!(install_staged(&ctx, &root, &files, &info("v2"), &[], &mut |_| {}, None).is_err(), "{bad}");
+            assert!(install_staged(&ctx, &root, &files, &info("v2"), &[], &elsewhere(), &mut |_| {}, None).is_err(), "{bad}");
         }
         fs::remove_dir_all(dir.join("elsewhere")).unwrap();
         assert_eq!(snapshot(dir), before);
@@ -1610,22 +1772,244 @@ preserve = ["notes.txt"]
 
         // The new files say 2.0.0 but the release is v3.0.0: undone.
         let (root, files) = stage(dir, "v3.0.0", &[(PROGRAM, &program), ("version.txt", b"2.0.0")]);
-        let err = install_staged(&ctx, &root, &files, &info("v3.0.0"), &[], &mut |_| {}, None).unwrap_err();
+        let err = install_staged(&ctx, &root, &files, &info("v3.0.0"), &[], &elsewhere(), &mut |_| {}, None).unwrap_err();
         assert!(matches!(&err, UpdateError::VersionMismatch { expected, found } if expected == "v3.0.0" && found == "TestGame 2.0.0"), "{err}");
         assert_eq!(snapshot(dir), before);
 
         // A program that prints no version: undone too.
         let (root, files) = stage(dir, "v4.0.0", &[("version.txt", b"no version here")]);
-        let err = install_staged(&ctx, &root, &files, &info("v4.0.0"), &[], &mut |_| {}, None).unwrap_err();
+        let err = install_staged(&ctx, &root, &files, &info("v4.0.0"), &[], &elsewhere(), &mut |_| {}, None).unwrap_err();
         assert!(matches!(&err, UpdateError::InstallFailed(m) if m.contains("did not report")), "{err}");
         assert_eq!(snapshot(dir), before);
 
         // Matching version: kept, and "from" is the version the old program reported.
         let (root, files) = stage(dir, "v2.0.0", &[(PROGRAM, &program), ("version.txt", b"2.0.0")]);
         let mut stages = Vec::new();
-        install_staged(&ctx, &root, &files, &info("v2.0.0"), &[], &mut |s| stages.push(s), None).unwrap();
+        install_staged(&ctx, &root, &files, &info("v2.0.0"), &[], &elsewhere(), &mut |s| stages.push(s), None).unwrap();
         assert!(stages.contains(&Stage::CheckingVersion));
         assert_eq!(version_from_program(&ctx).as_deref(), Some("TestGame 2.0.0"));
         assert_eq!(backup_version(dir), Some("TestGame 1.0.0".into()));
+    }
+
+    // ---- The launcher's own files ----
+
+    /// The old version with its launcher and manifest.
+    fn old_game_with_launcher(dir: &Path) -> GameContext {
+        let ctx = context(dir, false);
+        old_game(dir);
+        write(dir, "Launcher.exe", b"old launcher");
+        ctx
+    }
+
+    fn manifest_named(name: &str) -> String {
+        manifest(false).replace("name = \"T\"", &format!("name = \"{name}\""))
+    }
+
+    fn launcher_package(dir: &Path, tag: &str, launcher: &[u8], manifest: &str) -> (PathBuf, Vec<(String, String)>) {
+        stage(dir, tag, &[(PROGRAM, b"new program"), ("Launcher.exe", launcher), ("recomp-hub.toml", manifest.as_bytes())])
+    }
+
+    fn update_log(dir: &Path) -> String {
+        fs::read_to_string(join(dir, UPDATE_LOG)).unwrap_or_default()
+    }
+
+    #[test]
+    fn launcher_and_manifest_are_replaced_and_put_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let ctx = old_game_with_launcher(dir);
+        let before = snapshot(dir);
+        let old_manifest = read(dir, "recomp-hub.toml");
+        for (n, tag) in ["v2", "v3"].into_iter().enumerate() {
+            // The second update comes while the first launcher still runs (it was not restarted).
+            let launcher = format!("works {tag}");
+            let (root, files) = launcher_package(dir, tag, launcher.as_bytes(), &manifest_named(tag));
+            let record = install_staged(&ctx, &root, &files, &info(tag), &[], &in_game(), &mut |_| {}, None).unwrap();
+            assert_eq!(read(dir, "Launcher.exe"), launcher.as_bytes());
+            assert_eq!(read(dir, "recomp-hub.toml"), manifest_named(tag).as_bytes());
+            assert_eq!(record.files.keys().collect::<Vec<_>>(), [PROGRAM], "the player may replace the launcher by hand");
+            assert!(join(dir, &format!("{RETIRED}/{n}/Launcher.exe")).is_file());
+            assert!(launcher::restart_needed());
+            if n == 0 {
+                assert_eq!(read(dir, &format!("{BACKUP}/Launcher.exe")), b"old launcher");
+                assert_eq!(read(dir, &format!("{BACKUP}/recomp-hub.toml")), old_manifest);
+                rollback_with(dir, &in_game(), &mut |_| {}).unwrap();
+                assert_eq!(snapshot(dir), before, "returning brings back the launcher and manifest too");
+                let _ = remove_tree(&dir.join(RETIRED).join("1"));
+                // Again, for the second round.
+                let (root, files) = launcher_package(dir, tag, launcher.as_bytes(), &manifest_named(tag));
+                fs::remove_dir_all(dir.join(RETIRED)).unwrap();
+                install_staged(&ctx, &root, &files, &info(tag), &[], &in_game(), &mut |_| {}, None).unwrap();
+            }
+        }
+        // The next start clears what was moved aside.
+        recover(dir).unwrap();
+        assert!(!dir.join(RETIRED).exists());
+    }
+
+    /// A launcher that does not start is never installed; the game is updated all the same, and
+    /// the old launcher does not get a manifest it cannot read.
+    #[test]
+    fn a_launcher_that_does_not_start_is_not_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let ctx = old_game_with_launcher(dir);
+        let old_manifest = read(dir, "recomp-hub.toml");
+        let newer = format!("future_field = true\n{}", manifest(false));
+        let (root, files) = launcher_package(dir, "v2", b"broken", &newer);
+        install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, None).unwrap();
+        assert_eq!(read(dir, PROGRAM), b"new program");
+        assert_eq!(read(dir, "Launcher.exe"), b"old launcher");
+        assert_eq!(read(dir, "recomp-hub.toml"), old_manifest);
+        let log = update_log(dir);
+        assert!(log.contains("kept Launcher.exe") && log.contains("skipped recomp-hub.toml"), "{log}");
+    }
+
+    #[test]
+    fn manifest_rules() {
+        let newer = format!("future_field = true\n{}", manifest(false));
+        let other_game = manifest(false).replace("id = \"t\"", "id = \"other\"");
+        let large = format!("{}\n#{}", manifest(false), "x".repeat(hub_manifest::MAX_MANIFEST_BYTES));
+        // (manifest, taken with a new launcher, taken without one)
+        let cases = [
+            (manifest_named("New"), true, true),
+            (newer, true, false), // only the new launcher knows the field
+            (other_game, false, false),
+            ("schema = [".to_string(), false, false),
+            ("schema = 99".to_string(), false, false),
+            (large, false, false),
+        ];
+        for (text, with_launcher, alone) in cases {
+            for (new_launcher, taken) in [(true, with_launcher), (false, alone)] {
+                let tmp = tempfile::tempdir().unwrap();
+                let dir = tmp.path();
+                let ctx = old_game_with_launcher(dir);
+                let old = read(dir, "recomp-hub.toml");
+                let mut package: Vec<(&str, &[u8])> = vec![(PROGRAM, b"new program"), ("recomp-hub.toml", text.as_bytes())];
+                if new_launcher {
+                    package.push(("Launcher.exe", b"works"));
+                }
+                let (root, files) = stage(dir, "v2", &package);
+                install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, None).unwrap();
+                let expected = if taken { text.as_bytes().to_vec() } else { old };
+                let head: String = text.chars().take(60).collect();
+                assert!(read(dir, "recomp-hub.toml") == expected, "{head:?}, new launcher: {new_launcher}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_games_preserve_list_keeps_the_launcher_and_manifest() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let mut ctx = old_game_with_launcher(dir);
+        ctx.manifest.updates.as_mut().unwrap().preserve.extend(["launcher.exe".to_string(), "recomp-hub.toml".to_string()]);
+        let old = read(dir, "recomp-hub.toml");
+        let (root, files) = launcher_package(dir, "v2", b"works", &manifest_named("New"));
+        install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, None).unwrap();
+        assert_eq!(read(dir, "Launcher.exe"), b"old launcher");
+        assert_eq!(read(dir, "recomp-hub.toml"), old);
+    }
+
+    /// Cut off after any step, installing or returning, the next start puts everything back:
+    /// also when the manifest is missing at that moment.
+    #[test]
+    fn crash_at_every_step_of_replacing_the_launcher_is_undone() {
+        let mut without_manifest = 0;
+        for k in 0.. {
+            assert!(k < 200, "the install never finished");
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = tmp.path();
+            let ctx = old_game_with_launcher(dir);
+            let before = snapshot(dir);
+            let (root, files) = launcher_package(dir, "v2", b"works", &manifest_named("New"));
+            if install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, Some(k)).is_ok() {
+                break;
+            }
+            without_manifest += usize::from(!dir.join("recomp-hub.toml").exists());
+            assert!(recover_before_load(dir).unwrap().is_some());
+            assert_eq!(snapshot(dir), before, "after {k} steps");
+            assert!(!dir.join(RETIRED).exists());
+            // And the update works afterwards.
+            let (root, files) = launcher_package(dir, "v2", b"works", &manifest_named("New"));
+            install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, None).unwrap();
+        }
+        assert!(without_manifest > 0);
+    }
+
+    /// A failure after the launcher was replaced puts it back at once.
+    #[test]
+    fn a_failure_after_the_launcher_restores_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let ctx = old_game_with_launcher(dir);
+        let before = snapshot(dir);
+        let (root, mut files) = launcher_package(dir, "v2", b"works", &manifest_named("New"));
+        files.iter_mut().find(|(r, _)| r == "recomp-hub.toml").unwrap().1 = sha(b"something else");
+        install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, None).unwrap_err();
+        assert_eq!(snapshot(dir), before);
+        assert!(!dir.join(BACKUP_NEXT).exists() && !dir.join(RETIRED).exists());
+    }
+
+    /// Before the manifest is read, only a transaction that surely stopped is undone.
+    #[test]
+    fn a_running_transaction_is_left_alone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let ctx = old_game_with_launcher(dir);
+        let (root, files) = launcher_package(dir, "v2", b"works", &manifest_named("New"));
+        install_staged(&ctx, &root, &files, &info("v2"), &[], &in_game(), &mut |_| {}, Some(3)).unwrap_err();
+        let held = lock_work(dir, Duration::from_secs(2)).unwrap().unwrap();
+        assert_eq!(recover_before_load(dir).unwrap(), None);
+        assert!(unfinished(dir), "nothing was undone");
+        drop(held);
+        // A journal of an older launcher, which held no lock: its owner may still run.
+        let text = fs::read_to_string(dir.join(JOURNAL)).unwrap();
+        fs::write(dir.join(JOURNAL), text.replace("\"locked\": true", "\"locked\": false")).unwrap();
+        assert_eq!(recover_before_load(dir).unwrap(), None);
+        assert!(unfinished(dir));
+    }
+
+    /// The real thing: a program replaces its own running file, twice, and puts the first
+    /// version back. (A copy of this test program is the launcher.)
+    #[test]
+    fn a_running_program_replaces_itself() {
+        const FOLDER: &str = "HUB_UPDATE_TEST_SELF_REPLACE";
+        let me = std::env::current_exe().unwrap();
+        let Some(dir) = std::env::var_os(FOLDER).map(PathBuf::from) else {
+            let tmp = tempfile::tempdir().unwrap();
+            let dir = tmp.path();
+            old_game_with_launcher(dir);
+            fs::copy(&me, dir.join("Launcher.exe")).unwrap();
+            let output = std::process::Command::new(dir.join("Launcher.exe"))
+                .args(["--exact", "install::tests::a_running_program_replaces_itself", "--nocapture"])
+                .env(FOLDER, dir)
+                .output()
+                .unwrap();
+            let text = String::from_utf8_lossy(&output.stderr).into_owned() + &String::from_utf8_lossy(&output.stdout);
+            assert!(output.status.success() && text.contains("replaced itself"), "{text}");
+            // It ended: the next start can clear all of it.
+            recover(dir).unwrap();
+            assert!(!dir.join(RETIRED).exists());
+            return;
+        };
+        let dir = dir.as_path();
+        let ctx = context(dir, false);
+        let first = hash_file(&dir.join("Launcher.exe")).unwrap();
+        let launcher = Launcher { starts: |_| true, ..Launcher::running(dir) };
+        assert!(launcher.is("launcher.exe"), "{:?}", launcher.relative);
+        for tag in ["v2", "v3"] {
+            let (root, files) = launcher_package(dir, tag, tag.as_bytes(), &manifest_named(tag));
+            install_staged(&ctx, &root, &files, &info(tag), &[], &launcher, &mut |_| {}, None).unwrap();
+            assert_eq!(read(dir, "Launcher.exe"), tag.as_bytes());
+            assert!(!dir.join(BACKUP_NEXT).exists(), "the backup is complete while the program runs");
+            assert!(Launcher::running(dir).is("launcher.exe"), "still knows its place");
+            if tag == "v2" {
+                rollback_with(dir, &launcher, &mut |_| {}).unwrap();
+                assert_eq!(hash_file(&dir.join("Launcher.exe")).unwrap(), first);
+            }
+        }
+        rollback_with(dir, &launcher, &mut |_| {}).unwrap();
+        println!("replaced itself");
     }
 }
