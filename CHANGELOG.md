@@ -9,6 +9,8 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Changed
 
 - A game's update now also replaces the launcher and `recomp-hub.toml` when the release brings new
