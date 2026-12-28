@@ -6,20 +6,29 @@
 //! - [`SCREEN_TEXT`]: a text field showing the cleaned value before it is saved;
 //! - [`SCREEN_ASK`]: the confirm step of "Reset to defaults".
 //!
+//! A category's controller buttons have a page of their own ([`SCREEN_CONTROLLER`]), opened from
+//! the category: choose a control, then press the button for it.
+//!
 //! The pages read the game's settings file when shown and after every write (`hub_core::options`
 //! and `hub_core::online` read the file back and verify every write). Writes are refused while the
 //! game runs (the same blocker as the Mods screen) and for keys a Safe Mode restore holds.
 
 use super::*;
+use crate::gamepad::button_label;
 use crate::options_view::{self as view, Action, Item};
 use hub_core::online::{self, AddressChoice, OnlineState};
-use hub_core::options::{self, Category, SafeModeHold};
+use hub_core::options::{self, Category, ResetPart, SafeModeHold};
+use hub_manifest::RowKind;
 use std::collections::BTreeSet;
 
 pub const SCREEN_PAGE: i32 = 11;
 pub const SCREEN_PICK: i32 = 12;
 pub const SCREEN_TEXT: i32 = 13;
 pub const SCREEN_ASK: i32 = 14;
+pub const SCREEN_CONTROLLER: i32 = 20;
+
+/// How long the controller page waits for a button before it stops listening.
+const CAPTURE_TIME: Duration = Duration::from_secs(10);
 
 pub(crate) fn panic_text() -> String {
     tr!("Recomp Hub hit an internal error. Details are in recomp-hub.log.")
@@ -30,7 +39,16 @@ pub(crate) fn panic_text() -> String {
 pub enum View {
     /// A category of the game's settings (its id).
     Category(String),
+    /// The controller buttons of a category (its id).
+    Controller(String),
     Online,
+}
+
+impl View {
+    /// What "Reset to defaults" is about on this page.
+    fn reset_part(view: &Option<View>) -> ResetPart {
+        if matches!(view, Some(View::Controller(_))) { ResetPart::Buttons } else { ResetPart::Settings }
+    }
 }
 
 /// What the choice list, text field or confirm step changes.
@@ -72,6 +90,12 @@ pub struct OptionsUi {
     online_error: Option<String>,
     /// A Safe Mode restore is pending but its record cannot be read (every key is held).
     hold_unknown: bool,
+    /// The controller page's rows, left ones first.
+    pad_rows: Vec<view::PadItem>,
+    /// The controller page waits for a button for this row.
+    capture: Option<String>,
+    /// Ends the wait it was started for, not a later one.
+    capture_generation: u64,
 }
 
 /// Runs a `hub_core` call; an internal error is logged and reported as a message instead of
@@ -124,11 +148,16 @@ impl App {
     /// Reads the page's state from disk again and shows it.
     pub fn show_options_page(&mut self) {
         self.read_options_state();
+        if self.controller_view().is_some() {
+            self.render_controller();
+            return self.show_screen(SCREEN_CONTROLLER);
+        }
         self.render_options_page();
         self.show_screen(SCREEN_PAGE);
     }
 
     fn read_options_state(&mut self) {
+        let style = self.pad_style;
         let Some(g) = &mut self.game else { return };
         let held = g.held();
         g.opts.hold_unknown = held.unreadable.is_some();
@@ -152,7 +181,10 @@ impl App {
             }
             Some(_) => {
                 match guarded("options state", || options::states(&g.ctx, &held)) {
-                    Ok(categories) => g.opts.categories = categories,
+                    Ok(mut categories) => {
+                        categories.iter_mut().flat_map(|c| &mut c.rows).for_each(|r| view::name_buttons(r, style));
+                        g.opts.categories = categories;
+                    }
                     Err(e) => {
                         // Never show the rows of an earlier read as the file's state.
                         g.opts.categories.clear();
@@ -195,7 +227,7 @@ impl App {
                     vec![],
                 ),
             },
-            None => return,
+            Some(View::Controller(_)) | None => return,
         };
         let focus = view::focus_index(&items, o.focus.as_deref());
         let rows: Vec<PageRow> = items
@@ -242,6 +274,12 @@ impl App {
                 self.open_graphics();
             }
             Action::Url(url) => self.open_url(&url),
+            Action::Controller(category) => {
+                g.opts.view = Some(View::Controller(category));
+                g.opts.focus = None;
+                g.opts.message.clear();
+                self.show_options_page();
+            }
             Action::Choice(row) => {
                 if let Some(why) = self.options_blocker() {
                     return self.toast(why);
@@ -427,11 +465,20 @@ impl App {
     /// The rows "Reset to defaults" would change now, read from the file; a problem is shown as
     /// a toast and the page is shown read again.
     fn read_reset(&mut self, category: &str) -> Option<Vec<options::ResetChange>> {
+        let style = self.pad_style;
         let g = self.game.as_mut()?;
         let held = g.held();
-        let result = guarded("reset preview", || options::preview_reset(&g.ctx, &held, category));
+        let result = guarded("reset preview", || options::preview_reset(&g.ctx, &held, category, View::reset_part(&g.opts.view)));
         let message = match result {
-            Ok(Ok(changes)) if !changes.is_empty() => return Some(changes),
+            Ok(Ok(mut changes)) if !changes.is_empty() => {
+                for c in &mut changes {
+                    view::name_buttons(&mut c.row, style);
+                    if c.row.kind == RowKind::Button {
+                        c.to_label = button_label(style, &c.to_id);
+                    }
+                }
+                return Some(changes);
+            }
             Ok(Ok(_)) => tr!("Every setting of this page that has a default already has it. Nothing to change."),
             Ok(Err(e)) => tr!("The settings could not be read: {error}", error = e),
             Err(e) => e,
@@ -449,7 +496,10 @@ impl App {
     fn show_reset_confirm(&mut self, category: String, changes: &[options::ResetChange]) {
         let ui = self.ui();
         let Some(g) = &mut self.game else { return };
-        let label = g.opts.categories.iter().find(|c| c.id == category).map(|c| c.label.clone()).unwrap_or_default();
+        let label = match &g.opts.view {
+            Some(View::Controller(_)) => tr!("Controller buttons"),
+            _ => g.opts.categories.iter().find(|c| c.id == category).map(|c| c.label.clone()).unwrap_or_default(),
+        };
         g.opts.edit = Some(Edit::Reset(category, view::reset_ids(changes)));
         ui.set_ask_title(s(tr!("Reset {page} to defaults?", page = label)));
         ui.set_ask_text(s(view::reset_text(changes)));
@@ -485,6 +535,18 @@ impl App {
     pub fn options_back(&mut self) {
         let screen = self.ui().get_screen();
         let Some(g) = &mut self.game else { return };
+        if screen == SCREEN_CONTROLLER {
+            if g.opts.capture.is_some() {
+                return self.stop_capture();
+            }
+            // Back to the category it was opened from.
+            if let Some(View::Controller(category)) = g.opts.view.take() {
+                g.opts.view = Some(View::Category(category));
+            }
+            g.opts.focus = Some(view::KEY_CONTROLLER.into());
+            g.opts.message.clear();
+            return self.show_options_page();
+        }
         if screen != SCREEN_PAGE {
             // Cancel the choice list, text field or confirm step: nothing was written.
             g.opts.edit = None;
@@ -496,10 +558,161 @@ impl App {
 
     /// The game ended (or another blocker went away) while a page is shown: read it again.
     pub fn options_refresh_if_shown(&mut self) {
-        if self.ui().get_screen() == SCREEN_PAGE {
-            self.read_options_state();
-            self.render_options_page();
+        match self.ui().get_screen() {
+            SCREEN_PAGE => {
+                self.read_options_state();
+                self.render_options_page();
+            }
+            SCREEN_CONTROLLER => {
+                self.keep_pad_focus();
+                self.read_options_state();
+                self.render_controller();
+            }
+            _ => {}
         }
+    }
+
+    // ------------------------------------------------------------------ controller page
+
+    /// The category whose controller buttons are shown.
+    fn controller_view(&self) -> Option<&str> {
+        match self.game.as_ref()?.opts.view.as_ref()? {
+            View::Controller(category) => Some(category),
+            _ => None,
+        }
+    }
+
+    fn render_controller(&mut self) {
+        let blocker = self.options_blocker();
+        let connected = !self.pad_names.is_empty();
+        let ui = self.ui();
+        let Some(g) = &mut self.game else { return };
+        let o = &mut g.opts;
+        // The rows are made again: a wait for a button ends with them.
+        o.capture = None;
+        let Some(View::Controller(id)) = &o.view else { return };
+        let category = o.categories.iter().find(|c| &c.id == id);
+        let (left, right) = category.map(|c| view::pad_items(c, blocker.is_some(), o.hold_unknown)).unwrap_or_default();
+        let shared = category.map(view::shared_buttons).unwrap_or_default();
+        let split = left.len();
+        let rows: Vec<PadRow> = left
+            .iter()
+            .chain(&right)
+            .enumerate()
+            .map(|(i, it)| PadRow {
+                index: i as i32,
+                label: s(&it.label),
+                value: s(&it.value),
+                help: s(&it.help),
+                button: it.button.map_or(-1, |b| b as i32),
+                enabled: it.enabled,
+            })
+            .collect();
+        o.pad_rows = left.into_iter().chain(right).collect();
+        // Reset comes after the rows, then Back.
+        let n = o.pad_rows.len();
+        let focus = match o.focus.as_deref() {
+            Some("reset") if o.pad_rows.iter().any(|r| r.enabled) => n,
+            wanted => (o.pad_rows.iter().position(|r| r.enabled && wanted == Some(view::row_key(&r.id).as_str())))
+                .or_else(|| o.pad_rows.iter().position(|r| r.enabled))
+                .unwrap_or(n + 1),
+        };
+        ui.set_pad_capture(-1);
+        ui.set_pad_text(s(match blocker {
+            Some(why) => why,
+            None if connected => tr!("Choose an action, then press the button for it on your controller."),
+            None => tr!("Choose an action, then pick its button from the list. With a controller connected, you press the button instead."),
+        }));
+        ui.set_pad_can_reset(o.pad_rows.iter().any(|r| r.enabled));
+        ui.set_pad_message(s(&o.message));
+        ui.set_pad_message_level(o.level);
+        ui.set_pad_shared(s(shared));
+        ui.set_pad_focus(focus as i32);
+        ui.set_pad_left(model(rows[..split].to_vec()));
+        ui.set_pad_right(model(rows[split..].to_vec()));
+    }
+
+    /// Remembers the focused row, for when the rows are made again.
+    fn keep_pad_focus(&mut self) {
+        let at = self.ui().get_pad_focus();
+        let Some(g) = &mut self.game else { return };
+        let rows = &g.opts.pad_rows;
+        g.opts.focus = match rows.get(at.max(0) as usize) {
+            Some(row) => Some(view::row_key(&row.id)),
+            None => Some("reset".into()),
+        };
+    }
+
+    /// A control was chosen: wait for the button to press, or offer the list of buttons when no
+    /// controller is connected.
+    pub fn pad_row_action(&mut self, index: usize) {
+        if let Some(why) = self.options_blocker() {
+            return self.toast(why);
+        }
+        let connected = !self.pad_names.is_empty();
+        let ui = self.ui();
+        let Some(g) = &mut self.game else { return };
+        let Some(row) = g.opts.pad_rows.get(index).filter(|r| r.enabled).cloned() else { return };
+        g.opts.focus = Some(view::row_key(&row.id));
+        if !connected {
+            return self.open_choice_list(Edit::Choice(row.id));
+        }
+        g.opts.message.clear();
+        g.opts.capture = Some(row.id);
+        g.opts.capture_generation += 1;
+        let generation = g.opts.capture_generation;
+        ui.set_pad_message(s(""));
+        ui.set_pad_capture(index as i32);
+        slint::Timer::single_shot(CAPTURE_TIME, move || {
+            with_app(|app| {
+                if app.game.as_ref().is_some_and(|g| g.opts.capture.is_some() && g.opts.capture_generation == generation) {
+                    app.stop_capture();
+                }
+            });
+        });
+    }
+
+    pub fn stop_capture(&mut self) {
+        if let Some(g) = &mut self.game {
+            g.opts.capture = None;
+        }
+        self.ui().set_pad_capture(-1);
+    }
+
+    pub fn capturing(&self) -> bool {
+        self.ui().get_screen() == SCREEN_CONTROLLER && self.game.as_ref().is_some_and(|g| g.opts.capture.is_some())
+    }
+
+    /// A controller button was pressed. True: the controller page was waiting for it, so it does
+    /// nothing else. `None` is a button no control can be on (the guide button).
+    pub fn capture_press(&mut self, button: Option<&'static str>) -> bool {
+        if !self.capturing() {
+            return false;
+        }
+        let Some(button) = button else { return true };
+        let Some(g) = &mut self.game else { return true };
+        let Some(id) = g.opts.capture.clone() else { return true };
+        let Some(row) = g.opts.categories.iter().flat_map(|c| &c.rows).find(|r| r.id == id) else { return true };
+        if !row.choices.iter().any(|c| c.id == button) {
+            // The game has no word for this button: keep waiting for another one.
+            self.toast(tr!("The game does not use this button. Press another one."));
+            return true;
+        }
+        self.stop_capture();
+        self.write_option(OptionWrite::Choice(id, button.to_string()));
+        true
+    }
+
+    /// "Reset controller to defaults" (the list of changes is shown first).
+    pub fn pad_reset(&mut self) {
+        if let Some(why) = self.options_blocker() {
+            return self.toast(why);
+        }
+        let Some(category) = self.controller_view().map(str::to_string) else { return };
+        if let Some(g) = &mut self.game {
+            g.opts.focus = Some("reset".into());
+        }
+        self.ask_reset(category);
     }
 
     fn finish_write(&mut self, result: Result<(String, String), String>) {
@@ -530,15 +743,20 @@ impl App {
             return self.show_options_page();
         }
         let running = self.playing();
+        let style = self.pad_style;
         let Some(g) = &mut self.game else { return };
         let held = g.held();
+        let part = View::reset_part(&g.opts.view);
         let ctx = &g.ctx;
         let result = match write {
             OptionWrite::Choice(row, choice) => {
                 g.opts.focus = Some(view::row_key(&row));
                 guarded("choose", || options::choose(ctx, &held, &row, &choice, running))
                     .and_then(|r| r.map_err(|e| e.to_string()))
-                    .map(|r| (view::row_done_text(&r), view::row_key(&r.id)))
+                    .map(|mut r| {
+                        view::name_buttons(&mut r, style);
+                        (view::row_done_text(&r), view::row_key(&r.id))
+                    })
             }
             OptionWrite::Text(row, text) => {
                 g.opts.focus = Some(view::row_key(&row));
@@ -548,7 +766,7 @@ impl App {
             }
             OptionWrite::Reset(category) => {
                 g.opts.focus = Some("reset".into());
-                guarded("reset", || options::reset_category(ctx, &held, &category, running)).and_then(|r| r.map_err(|e| e.to_string())).map(
+                guarded("reset", || options::reset_category(ctx, &held, &category, part, running)).and_then(|r| r.map_err(|e| e.to_string())).map(
                     |rows| {
                         for r in &rows {
                             g.opts.changed.insert(view::row_key(&r.id));

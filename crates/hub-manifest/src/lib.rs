@@ -399,10 +399,10 @@ pub struct Theme {
     pub primary: Option<String>,
     pub accent: Option<String>,
     pub background: Option<String>,
-    /// The launcher's shapes, like the game's own menus.
+    /// Accepted, not used: the launcher's shapes are always rounded.
     #[serde(default)]
     pub corners: Corners,
-    /// How the launcher's menu marks the entry in focus.
+    /// Accepted, not used: the launcher's menu entry in focus is outlined.
     #[serde(default)]
     pub selection: Selection,
     /// Show the launcher's menu entries in capitals.
@@ -743,8 +743,28 @@ pub struct Options {
     /// Offer "Reset to defaults" per category (uses each row's `default`).
     #[serde(default)]
     pub reset: bool,
+    /// Button rows: controller button ([`PAD_BUTTONS`]) -> the word the game's settings file has
+    /// for it. Empty: every button, under its own name.
+    #[serde(default)]
+    pub buttons: BTreeMap<String, String>,
     #[serde(default)]
     pub categories: Vec<OptionCategory>,
+}
+
+/// The controller buttons a button row can be on, named by position on an Xbox controller, in
+/// the order the launcher lists them.
+pub const PAD_BUTTONS: [&str; 16] = [
+    "a", "b", "x", "y", "lb", "rb", "lt", "rt", "back", "start", "ls", "rs", "dpad_up", "dpad_down", "dpad_left", "dpad_right",
+];
+
+impl Options {
+    /// The buttons the game knows, as (button, the game's word), in [`PAD_BUTTONS`] order.
+    pub fn pad_buttons(&self) -> Vec<(&'static str, String)> {
+        PAD_BUTTONS
+            .into_iter()
+            .filter_map(|b| if self.buttons.is_empty() { Some((b, b.to_string())) } else { self.buttons.get(b).map(|word| (b, word.clone())) })
+            .collect()
+    }
 }
 
 /// One page of Recomp Options.
@@ -827,6 +847,9 @@ pub enum RowKind {
     Text,
     /// A whole number in a range, written as plain decimal digits (`100`, `-5`).
     Slider,
+    /// A game control and the controller button that drives it. The category's button rows are
+    /// shown together, on a page with a picture of the controller.
+    Button,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -2327,6 +2350,10 @@ fn check_mods_dir_neighbours(
 const MAX_OPTION_CATEGORIES: usize = 16;
 const MAX_OPTION_ROWS: usize = 64;
 const MAX_ROW_CHOICES: usize = 32;
+/// Most button rows of a category, and the longest label of one (it stands in a narrow column
+/// beside the picture of the controller).
+const MAX_BUTTON_ROWS: usize = 24;
+const MAX_BUTTON_LABEL: usize = 40;
 /// Most positions of a slider row (0 to 100 in steps of 1).
 pub const MAX_SLIDER_POSITIONS: usize = 101;
 /// Slider numbers stay within this, so every value is short and exact.
@@ -2403,6 +2430,7 @@ fn check_options(p: &mut Vec<String>, options: &Options, paths: &Paths) -> BTree
     if total > MAX_OPTION_ROWS {
         p.push(format!("options: at most {MAX_OPTION_ROWS} rows in all categories together"));
     }
+    check_pad_buttons(p, options);
     let mut category_ids = HashSet::new();
     let mut row_ids = HashSet::new();
     let mut row_number = 0;
@@ -2418,6 +2446,9 @@ fn check_options(p: &mut Vec<String>, options: &Options, paths: &Paths) -> BTree
         if category.rows.is_empty() {
             p.push(format!("{at}.rows: give at least one row"));
         }
+        if category.rows.iter().filter(|r| r.kind == RowKind::Button).count() > MAX_BUTTON_ROWS {
+            p.push(format!("{at}.rows: at most {MAX_BUTTON_ROWS} button rows in a category"));
+        }
         for (r, row) in category.rows.iter().enumerate() {
             let at = format!("{at}.rows[{r}]");
             row_number += 1;
@@ -2432,6 +2463,7 @@ fn check_options(p: &mut Vec<String>, options: &Options, paths: &Paths) -> BTree
                 RowKind::Choice => check_choice_row(p, &at, row),
                 RowKind::Text => check_text_row(p, &at, row),
                 RowKind::Slider => check_slider_row(p, &at, row),
+                RowKind::Button => check_button_row(p, &at, row, options),
             };
             // A key belongs to one row: two rows writing one key would fight.
             for key in keys {
@@ -2469,7 +2501,7 @@ fn check_condition(p: &mut Vec<String>, at: &str, row: &OptionRow, when: &RowCon
         p.push(format!("{at}.row \"{}\": no row has this id", when.row));
         return;
     };
-    if other.kind == RowKind::Text {
+    if matches!(other.kind, RowKind::Text | RowKind::Button) {
         p.push(format!("{at}.row \"{}\": give a choice or slider row", when.row));
         return;
     }
@@ -2647,6 +2679,65 @@ fn check_slider_row(p: &mut Vec<String>, at: &str, row: &OptionRow) -> Vec<Strin
     match &row.key {
         None => {
             p.push(format!("{at}.key: a slider row names the key it writes"));
+            vec![]
+        }
+        Some(key) if !is_config_key(key) => {
+            check_key(p, &format!("{at}.key"), key);
+            vec![]
+        }
+        Some(key) => vec![key.clone()],
+    }
+}
+
+/// `options.buttons`: known buttons, each with a value of its own (compared without case, as a
+/// game may read it).
+fn check_pad_buttons(p: &mut Vec<String>, options: &Options) {
+    if options.buttons.is_empty() {
+        return;
+    }
+    if !options.categories.iter().flat_map(|c| &c.rows).any(|r| r.kind == RowKind::Button) {
+        p.push("options.buttons is only used by kind = \"button\" rows".into());
+    }
+    if options.buttons.len() < 2 {
+        p.push("options.buttons: give at least two buttons".into());
+    }
+    let mut words: BTreeMap<String, &str> = BTreeMap::new();
+    for (button, word) in &options.buttons {
+        if !PAD_BUTTONS.contains(&button.as_str()) {
+            p.push(format!("options.buttons: \"{button}\" is not a controller button ({})", PAD_BUTTONS.join(", ")));
+        }
+        check_word(p, &format!("options.buttons.{button}"), word);
+        if let Some(other) = words.insert(word.to_ascii_lowercase(), button) {
+            p.push(format!("options.buttons: \"{other}\" and \"{button}\" have the same value \"{word}\""));
+        }
+    }
+}
+
+/// A button row; returns the key it writes.
+fn check_button_row(p: &mut Vec<String>, at: &str, row: &OptionRow, options: &Options) -> Vec<String> {
+    if !row.choices.is_empty() {
+        p.push(format!("{at}.choices: a button row has no choices (they are the controller's buttons)"));
+    }
+    if row.max_length.is_some() || row.allowed.is_some() {
+        p.push(format!("{at}: max_length and allowed are only used by kind = \"text\" rows"));
+    }
+    check_no_range(p, at, row);
+    if row.when.is_some() {
+        p.push(format!("{at}.when: a button row always applies"));
+    }
+    if row.label.chars().count() > MAX_BUTTON_LABEL {
+        p.push(format!("{at}.label: at most {MAX_BUTTON_LABEL} characters for a button row"));
+    }
+    match &row.default {
+        None => p.push(format!("{at}.default: a button row names the button the game starts with")),
+        Some(default) if !options.pad_buttons().iter().any(|(b, _)| b == default) => {
+            p.push(format!("{at}.default \"{default}\" is not one of the game's controller buttons"));
+        }
+        Some(_) => {}
+    }
+    match &row.key {
+        None => {
+            p.push(format!("{at}.key: a button row names the key it writes"));
             vec![]
         }
         Some(key) if !is_config_key(key) => {

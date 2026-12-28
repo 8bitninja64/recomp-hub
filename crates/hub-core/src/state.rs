@@ -18,6 +18,34 @@ pub fn hub_data_dir(executable_dir: &Path, system: &crate::SystemDirs) -> PathBu
     base.map(|b| b.join("RecompHub")).unwrap_or_else(|| executable_dir.join("recomp-hub-data"))
 }
 
+/// The data folder for a launcher in `executable_dir`: beside the launcher, so nothing is put in
+/// a place the player does not know about. The per-user folder ([`hub_data_dir`]) is used when it
+/// already holds this game's state (`game_id`; without a game beside the launcher: any state), or
+/// when the launcher's folder cannot be written to.
+pub fn choose_hub_dir(executable_dir: &Path, system: &crate::SystemDirs, game_id: Option<&str>) -> PathBuf {
+    let local = executable_dir.join("recomp-hub-data");
+    let user = hub_data_dir(executable_dir, system);
+    if user == local || local.is_dir() {
+        return local;
+    }
+    let in_use = match game_id {
+        Some(id) => game_state_path(&user, id).is_file(),
+        None => user.is_dir(),
+    };
+    if in_use || !make_writable_dir(&local) { user } else { local }
+}
+
+/// Makes `dir` and tries to write in it. Leaves nothing behind when that fails.
+fn make_writable_dir(dir: &Path) -> bool {
+    let probe = dir.join(".write-test");
+    let ok = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&probe, b"")).is_ok();
+    let _ = std::fs::remove_file(&probe);
+    if !ok {
+        let _ = std::fs::remove_dir(dir);
+    }
+    ok
+}
+
 /// The setup wizard's pages, in order. Saved so an interrupted setup resumes where it was.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -423,6 +451,31 @@ mod tests {
         assert_eq!(hub_data_dir(dir.path(), &system), dir.path().join("a").join("RecompHub"));
         std::fs::write(dir.path().join("recomp-hub.portable"), "").unwrap();
         assert_eq!(hub_data_dir(dir.path(), &system), dir.path().join("recomp-hub-data"));
+    }
+
+    #[test]
+    fn new_data_goes_beside_the_launcher_and_existing_data_is_kept() {
+        let dir = tempfile::tempdir().unwrap();
+        let user = dir.path().join("user");
+        let system = crate::SystemDirs { appdata: Some(user.clone()), xdg_data: Some(user.clone()), ..Default::default() };
+        let launcher = |name: &str| {
+            let d = dir.path().join(name);
+            std::fs::create_dir_all(&d).unwrap();
+            d
+        };
+        let hub = user.join("RecompHub");
+        let (a, b, c) = (launcher("a"), launcher("b"), launcher("c"));
+        assert_eq!(choose_hub_dir(&a, &system, Some("a")), a.join("recomp-hub-data"));
+        // State of an earlier version stays in use, for its game only.
+        save_json(&game_state_path(&hub, "b"), &GameState::default()).unwrap();
+        assert_eq!(choose_hub_dir(&b, &system, Some("b")), hub);
+        assert!(!b.join("recomp-hub-data").exists());
+        assert_eq!(choose_hub_dir(&c, &system, Some("c")), c.join("recomp-hub-data"));
+        assert_eq!(choose_hub_dir(&launcher("alone"), &system, None), hub);
+        // A folder that cannot be written to (here: a file is in the way).
+        let d = launcher("d");
+        std::fs::write(d.join("recomp-hub-data"), b"").unwrap();
+        assert_eq!(choose_hub_dir(&d, &system, Some("d")), hub);
     }
 
     #[test]

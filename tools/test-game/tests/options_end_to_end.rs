@@ -7,7 +7,7 @@
 //! intended lines changed.
 
 use hub_core::online::{self, AddressChoice, AddressState, OnlineError, SwitchState};
-use hub_core::options::{self, OptionsError, Row, RowState, SafeModeHold};
+use hub_core::options::{self, OptionsError, ResetPart, Row, RowState, SafeModeHold};
 use hub_core::GameContext;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -279,8 +279,8 @@ fn ambiguous_files_offer_no_writes_and_are_left_alone() {
         let refused = options::choose(&s.ctx, &free(), "frame_rate", "30", false).unwrap_err();
         assert!(matches!(refused, OptionsError::Unreadable { .. }), "{refused}");
         // Not part of a reset either.
-        assert!(options::preview_reset(&s.ctx, &free(), "display").unwrap().iter().all(|c| c.row.id != "frame_rate"));
-        options::reset_category(&s.ctx, &free(), "display", false).unwrap();
+        assert!(options::preview_reset(&s.ctx, &free(), "display", ResetPart::Settings).unwrap().iter().all(|c| c.row.id != "frame_rate"));
+        options::reset_category(&s.ctx, &free(), "display", ResetPart::Settings, false).unwrap();
         assert_eq!(changed(&before, &s.game_files()), BTreeSet::new(), "{text}: nothing written, no backup");
         assert_eq!(s.config_text(), text);
 
@@ -300,20 +300,20 @@ fn ambiguous_files_offer_no_writes_and_are_left_alone() {
 fn reset_to_defaults_writes_each_default_once() {
     let s = setup();
     s.write_config("[display]\nframe_rate_limit = 30\nwindow_title = Mine\n[graphics]\nshadows = low\nbloom = false\n");
-    let preview = options::preview_reset(&s.ctx, &free(), "display").unwrap();
+    let preview = options::preview_reset(&s.ctx, &free(), "display", ResetPart::Settings).unwrap();
     // The text row has no default and is left alone.
     assert_eq!(preview.iter().map(|c| (c.row.id.as_str(), c.to_id.as_str())).collect::<Vec<_>>(), [("frame_rate", "60")]);
-    let rows = options::reset_category(&s.ctx, &free(), "display", false).unwrap();
+    let rows = options::reset_category(&s.ctx, &free(), "display", ResetPart::Settings, false).unwrap();
     assert_eq!(rows.iter().map(|r| (r.id.clone(), r.state.clone())).collect::<Vec<_>>(), [("frame_rate".to_string(), choice("60"))]);
     assert_eq!(s.config_text(), "[display]\nframe_rate_limit = 60\nwindow_title = Mine\n[graphics]\nshadows = low\nbloom = false\n");
 
-    let preview = options::preview_reset(&s.ctx, &free(), "graphics").unwrap();
+    let preview = options::preview_reset(&s.ctx, &free(), "graphics", ResetPart::Settings).unwrap();
     assert_eq!(preview.len(), 2);
     let before = s.game_files();
-    options::reset_category(&s.ctx, &free(), "graphics", false).unwrap();
+    options::reset_category(&s.ctx, &free(), "graphics", ResetPart::Settings, false).unwrap();
     assert_eq!(changed(&before, &s.game_files()), set(&["TestGame.ini"]));
     assert_eq!(s.config_text(), "[display]\nframe_rate_limit = 60\nwindow_title = Mine\n[graphics]\nshadows = high\nbloom = true\n");
-    assert!(options::preview_reset(&s.ctx, &free(), "graphics").unwrap().is_empty(), "nothing left to reset");
+    assert!(options::preview_reset(&s.ctx, &free(), "graphics", ResetPart::Settings).unwrap().is_empty(), "nothing left to reset");
     assert_eq!(
         s.play(),
         seen(&[
@@ -426,7 +426,7 @@ fn safe_mode_holds_its_keys_and_the_restore_is_byte_exact() {
         online::set_enabled(&s.ctx, &held, false, false),
         Err(OnlineError::Options(OptionsError::HeldBySafeMode { .. }))
     ));
-    assert!(options::preview_reset(&s.ctx, &held, "graphics").unwrap().iter().all(|c| c.row.id != "bloom"));
+    assert!(options::preview_reset(&s.ctx, &held, "graphics", ResetPart::Settings).unwrap().iter().all(|c| c.row.id != "bloom"));
     assert_eq!(changed(&before, &s.game_files()), BTreeSet::new());
     assert_eq!(s.config_bytes(), during);
 
@@ -472,7 +472,7 @@ fn writes_are_refused_while_the_game_runs() {
     let before = outside_user(&s);
     assert!(matches!(options::choose(&s.ctx, &free(), "frame_rate", "30", running), Err(OptionsError::GameRunning)));
     assert!(matches!(options::set_text(&s.ctx, &free(), "window_title", "X", running), Err(OptionsError::GameRunning)));
-    assert!(matches!(options::reset_category(&s.ctx, &free(), "graphics", running), Err(OptionsError::GameRunning)));
+    assert!(matches!(options::reset_category(&s.ctx, &free(), "graphics", ResetPart::Settings, running), Err(OptionsError::GameRunning)));
     assert!(matches!(
         online::set_enabled(&s.ctx, &free(), true, running),
         Err(OnlineError::Options(OptionsError::GameRunning))

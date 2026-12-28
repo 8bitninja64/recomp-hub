@@ -40,8 +40,9 @@ fixture for 5 seconds. Add `--crash` to `launch.args` to see start-failure handl
 
 ## Where things are stored
 
-- Recomp Hub: `%APPDATA%\RecompHub` / `~/.local/share/RecompHub` (or `recomp-hub-data` next to
-  the executable when `recomp-hub.portable` exists): `settings.json`, `recomp-hub.log`,
+- Recomp Hub: `recomp-hub-data` next to the executable, or `%APPDATA%\RecompHub` /
+  `~/.local/share/RecompHub` when that already holds the game's state or the executable's folder
+  is not writable (`state::choose_hub_dir`): `settings.json`, `recomp-hub.log`,
   `games/<id>/state.json`, `games/<id>/logs/{last-run,previous-run,prepare}.log`,
   `games/<id>/hub.lock` (the single-instance lock; held while Recomp Hub runs, released by the
   OS, never deleted), `games/<id>/safe-mode-restore.json` (only during a Safe Mode run),

@@ -65,7 +65,7 @@ in the top bar and the prompt bar footer elide.
 - Page margin `margin`: 64u (compact 24u); `side` centers content at most 1600u wide.
 - Common spacing: 10-18u between controls, 28-40u between columns, card padding 40u (compact
   24u). Corner radii: buttons 16u, cards 24u, boxes 14u, pills fully rounded;
-  all times `Theme.round` (1, or almost 0 when the game's menus are square).
+  whatever the game's theme says.
 - Minimum window size 640x400.
 
 ### Breakpoints
@@ -107,8 +107,9 @@ The one focusable control. Variants by property:
 - `enabled: false`: 55% opacity, not focusable.
 - `restore-key`: names the button for focus restoration; `autofocus`: takes focus when its
   screen opens.
-- `menu`: an entry of the launcher's menu: no box at rest; in focus a plate, a bar with a fading
-  fill, or an underline (`Theme.selection`), in capitals with `Theme.capitals`.
+- `capitals`: the text is in capitals when the game's theme asks for it (`Theme.capitals`; Play and
+  the launcher's menu entries).
+- `leave`: the button that closes the launcher (2u `danger` border).
 - `grid-nav`, `want-focus`: on-screen keyboard keys (arrows move in a grid, Rust moves focus).
 
 States: rest (surface, 1u faint border), hover (surface-2), focus (`focus-surface`, or

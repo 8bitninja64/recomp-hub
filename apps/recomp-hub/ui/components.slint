@@ -20,10 +20,10 @@ export component HubButton inherits Rectangle {
     // char-wrap for hints that are paths or addresses: they have no spaces to break at and ran
     // past the button's edge with word-wrap (Game Info, 2026-12-19).
     in property <TextWrap> hint-wrap: TextWrap.word-wrap;
-    // An entry of the launcher's menu: no plate of its own, marked in the game's style in focus.
-    in property <bool> menu;
+    // The button that closes the launcher: outlined in the warning color.
+    in property <bool> leave;
     // In capitals when the game's menus are.
-    in property <bool> capitals: root.menu;
+    in property <bool> capitals;
     // Grid navigation (on-screen keyboard keys): arrows call `nav` instead of moving in a line.
     in property <bool> grid-nav;
     // Takes the focus whenever this becomes true (set from Rust, e.g. the keyboard's keys).
@@ -33,6 +33,8 @@ export component HubButton inherits Rectangle {
     in property <length> text-size: Theme.body;
     // Space left and right of the text (keyboard keys use less).
     in property <length> pad-x: 24 * Theme.u;
+    // Space above and below the text (rows of a fixed height use less).
+    in property <length> pad-y: 8 * Theme.u;
     // Space on the left only (room for a picture drawn over the button).
     in property <length> pad-left: root.pad-x;
     callback clicked;
@@ -59,43 +61,24 @@ export component HubButton inherits Rectangle {
 
     min-height: 56 * Theme.u;
     min-width: 120 * Theme.u;
-    border-radius: 16 * Theme.u * Theme.round;
-    background: root.menu
-        ? (!fs.has-focus ? (ta.has-hover ? Theme.surface-2.transparentize(0.4) : Theme.surface-2.transparentize(1))
-            : Theme.selection == 0 ? Theme.focus-surface
-            : Theme.selection == 1 ? @linear-gradient(90deg, Theme.focus-surface 0%, Theme.focus-surface.transparentize(1) 100%)
-            : Theme.surface-2.transparentize(1))
-        : root.primary
+    border-radius: 16 * Theme.u;
+    background: root.primary
         ? (root.enabled ? (fs.has-focus ? Theme.accent-focus : Theme.accent) : Theme.surface-2)
         : (fs.has-focus ? Theme.focus-surface : (ta.has-hover ? Theme.surface-2 : Theme.surface.transparentize(0.08)));
-    border-width: root.menu ? (fs.has-focus && Theme.selection == 0 ? 3 * Theme.u : 0px) : fs.has-focus ? 3 * Theme.u : 1 * Theme.u;
-    border-color: fs.has-focus ? Theme.focus : Theme.text.transparentize(0.86);
-    drop-shadow-blur: fs.has-focus && !root.menu ? 22 * Theme.u : 0;
-    drop-shadow-color: root.menu ? transparent : Theme.accent.transparentize(0.45);
+    border-width: fs.has-focus ? 3 * Theme.u : root.leave ? 2 * Theme.u : 1 * Theme.u;
+    border-color: fs.has-focus ? Theme.focus : root.leave ? Theme.danger : Theme.text.transparentize(0.86);
+    drop-shadow-blur: fs.has-focus ? 22 * Theme.u : 0;
+    drop-shadow-color: Theme.accent.transparentize(0.45);
     opacity: root.enabled ? 1.0 : 0.55;
     // A slight lift on focus, only when motion is on.
     transform-scale: fs.has-focus && !Theme.reduced-motion ? 1.02 : 1.0;
     animate background, border-color, drop-shadow-blur, transform-scale { duration: Theme.anim; easing: ease-out; }
 
-    if root.menu && fs.has-focus && Theme.selection == 1: Rectangle {
-        x: 0;
-        width: 5 * Theme.u;
-        background: Theme.focus;
-        accessible-role: none;
-    }
-    if root.menu && fs.has-focus && Theme.selection == 2: Rectangle {
-        x: root.pad-x;
-        y: parent.height - self.height;
-        width: parent.width - 2 * root.pad-x;
-        height: 3 * Theme.u;
-        background: Theme.focus;
-        accessible-role: none;
-    }
     HorizontalLayout {
         padding-left: root.pad-left;
         padding-right: root.pad-x;
-        padding-top: 8 * Theme.u;
-        padding-bottom: 8 * Theme.u;
+        padding-top: root.pad-y;
+        padding-bottom: root.pad-y;
         spacing: 14 * Theme.u;
         if root.show-check: Rectangle {
             width: 22 * Theme.u;
@@ -122,7 +105,7 @@ export component HubButton inherits Rectangle {
                 font-size: root.text-size;
                 font-weight: root.primary ? 800 : 600;
                 color: root.primary && root.enabled ? Theme.on-accent : Theme.text;
-                horizontal-alignment: root.value == "" && !root.menu && !root.show-check && root.hint == "" ? center : left;
+                horizontal-alignment: root.value == "" && !root.show-check && root.hint == "" ? center : left;
                 // Wrapped, never cut: a label such as "Press again to confirm" next to a value
                 // must stay readable in narrow columns.
                 wrap: word-wrap;
@@ -329,7 +312,7 @@ export component ScrollBox inherits Rectangle {
     accessible-role: region;
     accessible-label: root.label;
     min-height: 80 * Theme.u;
-    border-radius: 14 * Theme.u * Theme.round;
+    border-radius: 14 * Theme.u;
     background: Theme.bg.transparentize(0.35);
     border-width: fs.has-focus ? 3 * Theme.u : 1 * Theme.u;
     border-color: fs.has-focus ? Theme.focus : Theme.text.transparentize(0.86);
@@ -617,7 +600,7 @@ export component Glyph inherits Rectangle {
 
 export component Card inherits Rectangle {
     background: Theme.surface.transparentize(0.06);
-    border-radius: 24 * Theme.u * Theme.round;
+    border-radius: 24 * Theme.u;
     border-width: 1 * Theme.u;
     border-color: Theme.text.transparentize(0.9);
     drop-shadow-blur: 40 * Theme.u;

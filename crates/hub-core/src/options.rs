@@ -317,8 +317,10 @@ fn read_reason(e: IniError) -> String {
 }
 
 /// The choices a row offers: a choice row's own, or one per slider position (id and label are
-/// the number as plain digits, written to the slider's key). Empty for text rows.
-fn choices_of(row: &OptionRow) -> Cow<'_, [OptionChoice]> {
+/// the number as plain digits, written to the slider's key), or one per controller button (id
+/// and label are the button's name in the manifest; the screens show the player's own controller's
+/// names). Empty for text rows.
+fn choices_of<'a>(options: &Options, row: &'a OptionRow) -> Cow<'a, [OptionChoice]> {
     match (row.kind, &row.key) {
         (RowKind::Choice, _) => Cow::Borrowed(&row.choices),
         (RowKind::Slider, Some(key)) => Cow::Owned(
@@ -327,26 +329,33 @@ fn choices_of(row: &OptionRow) -> Cow<'_, [OptionChoice]> {
                 .map(|n| OptionChoice { id: n.to_string(), label: n.to_string(), set: Values::from([(key.clone(), n.to_string())]) })
                 .collect(),
         ),
+        (RowKind::Button, Some(key)) => Cow::Owned(
+            options
+                .pad_buttons()
+                .into_iter()
+                .map(|(button, word)| OptionChoice { id: button.into(), label: button.into(), set: Values::from([(key.clone(), word)]) })
+                .collect(),
+        ),
         _ => Cow::Owned(Vec::new()),
     }
 }
 
-/// Rows that pick one of a list of choices (choice and slider rows).
+/// Rows that pick one of a list of choices (every kind but text).
 fn picks_a_choice(kind: RowKind) -> bool {
-    matches!(kind, RowKind::Choice | RowKind::Slider)
+    kind != RowKind::Text
 }
 
 /// The `section/key` names a row reads and writes.
 fn row_keys(row: &OptionRow) -> Vec<String> {
     match row.kind {
         RowKind::Choice => row.choices.iter().flat_map(|c| c.set.keys().cloned()).collect::<BTreeSet<_>>().into_iter().collect(),
-        RowKind::Text | RowKind::Slider => row.key.iter().cloned().collect(),
+        RowKind::Text | RowKind::Slider | RowKind::Button => row.key.iter().cloned().collect(),
     }
 }
 
 fn text_rule(row: &OptionRow) -> Option<TextRule> {
     match row.kind {
-        RowKind::Choice | RowKind::Slider => None,
+        RowKind::Choice | RowKind::Slider | RowKind::Button => None,
         RowKind::Text => TextRule::parse(row.allowed.as_deref()?, row.max_length?),
     }
 }
@@ -355,13 +364,13 @@ fn text_rule(row: &OptionRow) -> Option<TextRule> {
 /// restore puts back.
 /// The row as read now, with its `when` (see [`Condition`]).
 fn build_row(options: &Options, row: &OptionRow, config: &Config, held: &SafeModeHold) -> Row {
-    let mut built = read_row(row, config, held);
+    let mut built = read_row(options, row, config, held);
     if let Some(when) = &row.when {
         // Validation makes `when.row` a choice or slider row without a `when` of its own.
         let other = options.categories.iter().flat_map(|c| &c.rows).find(|r| r.id == when.row);
         built.condition = Some(match other {
             Some(other) => {
-                let read = read_row(other, config, held);
+                let read = read_row(options, other, config, held);
                 let on = |id: &str| when.choices.iter().any(|c| c == id);
                 let holds = match &read.state {
                     RowState::Choice { id } | RowState::Default { id } => on(id),
@@ -392,7 +401,7 @@ fn check_active(shown: &Row) -> Result<(), OptionsError> {
 }
 
 /// The row as read now, without its `when`.
-fn read_row(row: &OptionRow, config: &Config, held: &SafeModeHold) -> Row {
+fn read_row(options: &Options, row: &OptionRow, config: &Config, held: &SafeModeHold) -> Row {
     let keys = row_keys(row);
     let values: Result<BTreeMap<String, Option<String>>, String> = keys
         .iter()
@@ -407,7 +416,7 @@ fn read_row(row: &OptionRow, config: &Config, held: &SafeModeHold) -> Row {
             Ok((key.clone(), value))
         })
         .collect();
-    let choices = choices_of(row);
+    let choices = choices_of(options, row);
     let state = match (values, row.kind) {
         (Err(reason), _) => RowState::Unreadable { reason },
         (Ok(_), RowKind::Slider) if choices.is_empty() => {
@@ -418,7 +427,7 @@ fn read_row(row: &OptionRow, config: &Config, held: &SafeModeHold) -> Row {
             Some(value) => RowState::Text { value: value.chars().filter(|c| !c.is_control()).collect() },
             None => RowState::NotSet,
         },
-        (Ok(values), RowKind::Choice | RowKind::Slider) => {
+        (Ok(values), RowKind::Choice | RowKind::Slider | RowKind::Button) => {
             let sets: Vec<&Values> = choices.iter().map(|c| &c.set).collect();
             match match_values(&values, &sets) {
                 Some(i) => RowState::Choice { id: choices[i].id.clone() },
@@ -500,7 +509,7 @@ pub fn states(ctx: &GameContext, held: &SafeModeHold) -> Vec<Category> {
             id: c.id.clone(),
             label: c.label.clone(),
             help: c.help.clone(),
-            reset: options.reset && c.rows.iter().any(|r| picks_a_choice(r.kind) && r.default.is_some()),
+            reset: options.reset && c.rows.iter().any(|r| resets_with(r.kind, ResetPart::Settings) && r.default.is_some()),
             rows: c.rows.iter().map(|r| build_row(options, r, &config, held)).collect(),
         })
         .collect()
@@ -515,7 +524,7 @@ pub fn choose(ctx: &GameContext, held: &SafeModeHold, row_id: &str, choice_id: &
     if !picks_a_choice(row.kind) {
         return Err(OptionsError::WrongKind(row_id.to_string()));
     }
-    let choices = choices_of(row);
+    let choices = choices_of(options, row);
     let choice = choices
         .iter()
         .find(|c| c.id == choice_id)
@@ -569,24 +578,40 @@ pub fn set_text(ctx: &GameContext, held: &SafeModeHold, row_id: &str, text: &str
     Ok(after)
 }
 
+/// What "Reset to defaults" is about: a category's settings, or its controller buttons (they have
+/// a page and a reset of their own, so neither changes the other unseen).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResetPart {
+    Settings,
+    Buttons,
+}
+
+fn resets_with(kind: RowKind, part: ResetPart) -> bool {
+    match part {
+        ResetPart::Settings => matches!(kind, RowKind::Choice | RowKind::Slider),
+        ResetPart::Buttons => kind == RowKind::Button,
+    }
+}
+
 /// The rows of `category_id` that "Reset to defaults" would change (rows with a default whose
 /// state is not already that choice; unreadable or Safe-Mode-held rows are not included). A row
 /// shown "(default)" (its keys missing, so the game uses its own default) is not changed.
-/// Empty when `[options].reset` is off.
-pub fn preview_reset(ctx: &GameContext, held: &SafeModeHold, category_id: &str) -> Result<Vec<ResetChange>, OptionsError> {
+/// Empty for the settings when `[options].reset` is off (every button row has a default, so the
+/// buttons can always be reset).
+pub fn preview_reset(ctx: &GameContext, held: &SafeModeHold, category_id: &str, part: ResetPart) -> Result<Vec<ResetChange>, OptionsError> {
     let options = options_of(ctx)?;
     let category = options
         .categories
         .iter()
         .find(|c| c.id == category_id)
         .ok_or_else(|| OptionsError::UnknownCategory(category_id.to_string()))?;
-    if !options.reset {
+    if !options.reset && part == ResetPart::Settings {
         return Ok(Vec::new());
     }
     let config = load_config(ctx);
     let mut changes = Vec::new();
-    for r in category.rows.iter().filter(|r| picks_a_choice(r.kind)) {
-        let choices = choices_of(r);
+    for r in category.rows.iter().filter(|r| resets_with(r.kind, part)) {
+        let choices = choices_of(options, r);
         let Some(default) = r.default.as_ref().and_then(|d| choices.iter().find(|c| &c.id == d)) else { continue };
         let row = build_row(options, r, &config, held);
         let already = matches!(&row.state, RowState::Choice { id } | RowState::Default { id } if *id == default.id);
@@ -600,9 +625,15 @@ pub fn preview_reset(ctx: &GameContext, held: &SafeModeHold, category_id: &str) 
 /// Writes every [`preview_reset`] row's default choice in one INI write, reads the file back
 /// and returns the re-read changed rows; Err unless every one shows its default. Rows without
 /// a default are left alone.
-pub fn reset_category(ctx: &GameContext, held: &SafeModeHold, category_id: &str, game_running: bool) -> Result<Vec<Row>, OptionsError> {
+pub fn reset_category(
+    ctx: &GameContext,
+    held: &SafeModeHold,
+    category_id: &str,
+    part: ResetPart,
+    game_running: bool,
+) -> Result<Vec<Row>, OptionsError> {
     let options = options_of(ctx)?;
-    let changes = preview_reset(ctx, held, category_id)?;
+    let changes = preview_reset(ctx, held, category_id, part)?;
     if game_running {
         return Err(OptionsError::GameRunning);
     }
@@ -612,7 +643,7 @@ pub fn reset_category(ctx: &GameContext, held: &SafeModeHold, category_id: &str,
     let mut values = Values::new();
     for change in &changes {
         let row = find_row(options, &change.row.id)?;
-        if let Some(choice) = choices_of(row).iter().find(|c| c.id == change.to_id) {
+        if let Some(choice) = choices_of(options, row).iter().find(|c| c.id == change.to_id) {
             values.extend(choice.set.iter().map(|(k, v)| (k.clone(), v.clone())));
         }
     }
@@ -921,8 +952,8 @@ allowed = "letters digits space _ - ."
         assert!(states(&s.ctx, &none()).is_empty());
         assert!(matches!(choose(&s.ctx, &none(), "vsync", "on", false), Err(OptionsError::NoOptions)));
         assert!(matches!(set_text(&s.ctx, &none(), "online_name", "a", false), Err(OptionsError::NoOptions)));
-        assert!(matches!(preview_reset(&s.ctx, &none(), "display"), Err(OptionsError::NoOptions)));
-        assert!(matches!(reset_category(&s.ctx, &none(), "display", false), Err(OptionsError::NoOptions)));
+        assert!(matches!(preview_reset(&s.ctx, &none(), "display", ResetPart::Settings), Err(OptionsError::NoOptions)));
+        assert!(matches!(reset_category(&s.ctx, &none(), "display", ResetPart::Settings, false), Err(OptionsError::NoOptions)));
     }
 
     #[test]
@@ -942,7 +973,7 @@ allowed = "letters digits space _ - ."
         assert!(row(&cats, "frame_rate").writable());
         assert!(matches!(choose(&s.ctx, &held, "vsync", "on", false), Err(OptionsError::HeldBySafeMode { .. })));
         // Held rows are not part of a reset.
-        assert!(preview_reset(&s.ctx, &held, "display").unwrap().iter().all(|c| c.row.id != "vsync"));
+        assert!(preview_reset(&s.ctx, &held, "display", ResetPart::Settings).unwrap().iter().all(|c| c.row.id != "vsync"));
         crate::safe_mode::restore(&s.hub).unwrap();
         assert_eq!(SafeModeHold::load(&s.hub), none());
 
@@ -991,26 +1022,26 @@ allowed = "letters digits space _ - ."
         let s = setup();
         let text = "[display]\nframe_rate_limit = 30\nvsync = 0\nfullscreen = true\nborderless = false\n";
         std::fs::write(&s.config, text).unwrap();
-        let preview = preview_reset(&s.ctx, &none(), "display").unwrap();
+        let preview = preview_reset(&s.ctx, &none(), "display", ResetPart::Settings).unwrap();
         let summary: Vec<_> = preview.iter().map(|c| (c.row.id.as_str(), c.to_id.as_str(), c.to_label.as_str())).collect();
         // The window row has no default and is left alone.
         assert_eq!(summary, [("frame_rate", "60", "60"), ("vsync", "on", "On")]);
         assert_eq!(preview[0].row.state, choice("30"));
-        assert!(matches!(reset_category(&s.ctx, &none(), "display", true), Err(OptionsError::GameRunning)));
+        assert!(matches!(reset_category(&s.ctx, &none(), "display", ResetPart::Settings, true), Err(OptionsError::GameRunning)));
         assert_eq!(std::fs::read_to_string(&s.config).unwrap(), text);
-        assert!(matches!(preview_reset(&s.ctx, &none(), "nope"), Err(OptionsError::UnknownCategory(_))));
+        assert!(matches!(preview_reset(&s.ctx, &none(), "nope", ResetPart::Settings), Err(OptionsError::UnknownCategory(_))));
 
-        let rows = reset_category(&s.ctx, &none(), "display", false).unwrap();
+        let rows = reset_category(&s.ctx, &none(), "display", ResetPart::Settings, false).unwrap();
         let got: Vec<_> = rows.iter().map(|r| (r.id.as_str(), r.state.clone())).collect();
         assert_eq!(got, [("frame_rate", choice("60")), ("vsync", choice("on"))]);
         assert_eq!(std::fs::read_to_string(&s.config).unwrap(), "[display]\nframe_rate_limit = 60\nvsync = true\nfullscreen = true\nborderless = false\n");
         // Nothing left to change: no write at all.
-        assert!(preview_reset(&s.ctx, &none(), "display").unwrap().is_empty());
-        assert!(reset_category(&s.ctx, &none(), "display", false).unwrap().is_empty());
+        assert!(preview_reset(&s.ctx, &none(), "display", ResetPart::Settings).unwrap().is_empty());
+        assert!(reset_category(&s.ctx, &none(), "display", ResetPart::Settings, false).unwrap().is_empty());
 
         // Rows shown as "(default)" (keys missing) are already at their default.
         std::fs::write(&s.config, "").unwrap();
-        assert!(preview_reset(&s.ctx, &none(), "display").unwrap().is_empty());
+        assert!(preview_reset(&s.ctx, &none(), "display", ResetPart::Settings).unwrap().is_empty());
     }
 
     #[test]
@@ -1018,8 +1049,8 @@ allowed = "letters digits space _ - ."
         let s = setup_with(&MANIFEST.replace("reset = true", "reset = false"));
         std::fs::write(&s.config, "[display]\nframe_rate_limit = 30\n").unwrap();
         assert!(states(&s.ctx, &none()).iter().all(|c| !c.reset));
-        assert!(preview_reset(&s.ctx, &none(), "display").unwrap().is_empty());
-        assert!(reset_category(&s.ctx, &none(), "display", false).unwrap().is_empty());
+        assert!(preview_reset(&s.ctx, &none(), "display", ResetPart::Settings).unwrap().is_empty());
+        assert!(reset_category(&s.ctx, &none(), "display", ResetPart::Settings, false).unwrap().is_empty());
         assert_eq!(std::fs::read_to_string(&s.config).unwrap(), "[display]\nframe_rate_limit = 30\n");
     }
 
@@ -1070,10 +1101,10 @@ default = "100"
         let s = setup_with(&format!("{MANIFEST}{SLIDER}"));
         std::fs::write(&s.config, "[audio]\nvolume = 40\n").unwrap();
         assert!(states(&s.ctx, &none()).iter().find(|c| c.id == "audio").unwrap().reset);
-        let changes = preview_reset(&s.ctx, &none(), "audio").unwrap();
+        let changes = preview_reset(&s.ctx, &none(), "audio", ResetPart::Settings).unwrap();
         assert_eq!(changes.len(), 1);
         assert_eq!((changes[0].to_id.as_str(), changes[0].to_label.as_str()), ("100", "100"));
-        let rows = reset_category(&s.ctx, &none(), "audio", false).unwrap();
+        let rows = reset_category(&s.ctx, &none(), "audio", ResetPart::Settings, false).unwrap();
         assert_eq!(rows[0].state, choice("100"));
         assert_eq!(std::fs::read_to_string(&s.config).unwrap(), "[audio]\nvolume = 100\n");
     }
@@ -1162,5 +1193,47 @@ when = { row = "frame_rate", choices = ["30"] }
         assert!(matches!(set_text(&s.ctx, &none(), "motto", "Hi", false), Err(OptionsError::Inactive { .. })));
         choose(&s.ctx, &none(), "frame_rate", "30", false).unwrap();
         assert_eq!(set_text(&s.ctx, &none(), "motto", "Hi", false).unwrap().state, RowState::Text { value: "Hi".into() });
+    }
+
+    const BUTTONS: &str = r#"
+[[options.categories.rows]]
+id = "jump"
+label = "Jump"
+kind = "button"
+key = "controller/jump"
+default = "a"
+
+[[options.categories.rows]]
+id = "aim"
+label = "Aim"
+kind = "button"
+key = "controller/aim"
+default = "lt"
+"#;
+
+    #[test]
+    fn button_rows_write_the_games_words_and_have_their_own_reset() {
+        let words = "reset = true\nbuttons = { a = \"South\", b = \"East\", lt = \"L2\" }\n";
+        let s = setup_with(&format!("{}{BUTTONS}", MANIFEST.replace("reset = true\n", words)));
+        // Missing keys: the game's own default. Only the buttons the game knows are offered.
+        let r = row(&states(&s.ctx, &none()), "jump");
+        assert_eq!(r.state, RowState::Default { id: "a".into() });
+        assert_eq!(r.choices.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["a", "b", "lt"]);
+        let before = "; mine\n[controller]\njump = South\naim = L2 \n";
+        std::fs::write(&s.config, before).unwrap();
+        assert_eq!(choose(&s.ctx, &none(), "jump", "b", false).unwrap().state, choice("b"));
+        assert_eq!(std::fs::read_to_string(&s.config).unwrap(), before.replace("jump = South", "jump = East"));
+        assert!(matches!(choose(&s.ctx, &none(), "jump", "x", false), Err(OptionsError::UnknownChoice { .. })));
+        assert!(matches!(choose(&s.ctx, &none(), "jump", "a", true), Err(OptionsError::GameRunning)));
+        // A word the game's list does not have is shown as it is, never guessed.
+        std::fs::write(&s.config, "[controller]\njump = Paddle\naim = East\n").unwrap();
+        assert!(matches!(row(&states(&s.ctx, &none()), "jump").state, RowState::Custom { .. }));
+        // Each reset changes only its own part.
+        let category = s.ctx.manifest.options.as_ref().unwrap().categories.iter().find(|c| c.rows.iter().any(|r| r.id == "jump")).unwrap().id.clone();
+        assert!(preview_reset(&s.ctx, &none(), &category, ResetPart::Settings).unwrap().iter().all(|c| c.row.kind != RowKind::Button));
+        let rows = reset_category(&s.ctx, &none(), &category, ResetPart::Buttons, false).unwrap();
+        assert_eq!(rows.iter().map(|r| (r.id.as_str(), r.state.clone())).collect::<Vec<_>>(), [("jump", choice("a")), ("aim", choice("lt"))]);
+        assert_eq!(std::fs::read_to_string(&s.config).unwrap(), "[controller]\njump = South\naim = L2\n");
+        assert!(preview_reset(&s.ctx, &none(), &category, ResetPart::Buttons).unwrap().is_empty());
     }
 }

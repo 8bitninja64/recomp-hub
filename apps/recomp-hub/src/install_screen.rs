@@ -130,6 +130,22 @@ impl App {
         self.show_page();
     }
 
+    /// Makes the game keep its data in its own folder, when it can and has none elsewhere yet.
+    pub fn keep_data_here(&mut self) {
+        let Some(g) = &self.game else { return };
+        if !install::can_keep_data_here(&g.ctx) {
+            return;
+        }
+        match install::keep_data_here(&g.ctx) {
+            Ok(()) => log("the game keeps its data in its own folder"),
+            Err(e) => {
+                log(&format!("the game's folder cannot hold its data: {e}"));
+                let data = g.ctx.data_dir().map(|d| d.display().to_string()).unwrap_or_default();
+                self.toast(tr!("The game's folder cannot be written to, so its data goes to {folder}.", folder = data));
+            }
+        }
+    }
+
     pub fn install_toggle_portable(&mut self) {
         self.install_portable = !self.install_portable;
         self.ui().set_install_portable(self.install_portable);

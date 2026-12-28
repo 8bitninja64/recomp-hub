@@ -26,11 +26,7 @@ export global Theme {
     in-out property <bool> auto-scale: false;
     in-out property <bool> reduced-motion: false;
     in-out property <bool> high-contrast: false;
-    // The game's menu style (manifest [theme]): how round corners are (1 round, less is
-    // squarer), how the launcher's menu marks the entry in focus (0 plate, 1 bar, 2 underline),
-    // and whether its entries are in capitals.
-    in-out property <float> round: 1;
-    in-out property <int> selection: 0;
+    // The game's menu style (manifest [theme]): whether the menu's entries are in capitals.
     in-out property <bool> capitals: false;
     // The game's font (registered by Rust); empty is the system's.
     in-out property <string> font;

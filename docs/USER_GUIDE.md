@@ -41,7 +41,8 @@ The game's name or logo, its artwork, a status and **Play**:
 Below Play is the game's menu: its settings pages (for example **Display**, **Graphics**,
 **Sound**, **Cheats**, as the game names them), **Multiplayer**, **Mods**, **Compile Shaders** and
 **Updates**. Only what the game offers is there. Back returns to the same entry. Under the menu
-are **Setup & Repair**, **Game Info** and **Settings** (Recomp Hub's own). When an update was
+are **Setup & Repair**, **Game Info** and **Settings** (Recomp Hub's own). **Exit**, at the top
+right, closes the launcher. When an update was
 found, a button "Update available" opens Updates.
 
 The game's logo is at the top left and its artwork fills the window. A game can also bring its
@@ -56,7 +57,7 @@ start and names the log file with the game's output.
 Until the game is set up, Recomp Hub shows only setup; the launcher opens after it. You can quit
 and continue later where you stopped. The steps (only those the game needs):
 
-1. **Welcome**.
+1. **Welcome**: lists the folders that setup and the game use.
 2. **Install**: choose where the game goes. Recomp Hub copies it there and checks every file. The
    folder you opened stays as it is, and opening it later opens the installed copy. **Keep It
    Where It Is** copies nothing. Recomp Hub makes no desktop shortcut.
@@ -67,11 +68,9 @@ and continue later where you stopped. The steps (only those the game needs):
 4. **Prepare**: the game's own one-time step (for example compiling its code), with progress and
    Cancel. It counts as done only when the game's step succeeded and its result files exist. If
    the step says the chosen file is wrong, setup goes back to the file step.
-5. **Controller**: lists the controllers that are connected and which prompt style is used.
-6. **Graphics**: choose a preset, or keep your current settings.
-7. **Shaders**: compile them now for less stutter while playing, or skip. The launcher's menu has
+5. **Shaders**: compile them now for less stutter while playing, or skip. The launcher's menu has
    the same step as **Compile Shaders**, for example after a graphics driver update.
-8. **Ready**: Open the Launcher, or Play.
+6. **Ready**: Start Launcher.
 
 **File browser**: lists places (home folder, drives, `/run/media` for SD cards and USB drives on
 Linux), folders and the files the game accepts. **Use this folder** appears only on a folder that
@@ -136,6 +135,12 @@ length limit; the screen shows what will be saved. With a controller, Select on 
 an **on-screen keyboard** with only the allowed keys, plus Shift (one letter), Space, Backspace,
 Done (saves) and Cancel (leaves the value unchanged). When Recomp Hub runs inside Steam Big
 Picture or Game Mode, Steam's own keyboard is used instead (Steam button + X on a Steam Deck).
+
+**Controller buttons** (when the game lets the launcher change them): the game's controls stand on
+both sides of a picture of your controller, and a line shows the button each one is on. Choose a
+control and press the new button; Esc or waiting 10 seconds cancels. Without a controller you pick
+the button from a list. Buttons that do several things are listed under the picture. **Reset
+controller to defaults** shows its changes first.
 
 ## Multiplayer
 
@@ -257,15 +262,19 @@ browser** opens it. Settings > **Show support links** hides it.
 
 ## Where Recomp Hub keeps its files
 
-- Its own data: `%APPDATA%\RecompHub` on Windows, `~/.local/share/RecompHub` on Linux. A file
-  named `recomp-hub.portable` next to the program keeps everything in `recomp-hub-data` next to it
-  instead (for a USB drive, for example).
+- Its own data: `recomp-hub-data` next to the program. The per-user folder (`%APPDATA%\RecompHub` on
+  Windows, `~/.local/share/RecompHub` on Linux) is used instead when it already holds this game's
+  data, or when the program's folder cannot be written to. A file
+  named `recomp-hub.portable` next to the program always keeps it next to the program (for a USB
+  drive, for example).
   - `settings.json` (your Recomp Hub settings; if you edit it by hand, a value of the wrong
     type is ignored and the others are kept, and a file that is not JSON at all is renamed to
     `settings.json.damaged` and the defaults are used), `recomp-hub.log` (its log),
   - `games/<game>/` per game: setup state, logs of the last runs and the preparation, removed
     mods, the Safe Mode record during such a run,
   - `diagnostics/` saved reports.
-- The game's files stay where the game keeps them. Recomp Hub writes there only when you ask
+- The game's saves and settings: in the game's folder when the game supports that and has no data
+  in your user folder yet, otherwise where the game keeps them. Setup's first page shows the
+  folders. Recomp Hub writes there only when you ask
   (a preset, an option, a mod change, a repair, an update), and keeps a backup of the settings
   file the first time it changes it.

@@ -1,0 +1,411 @@
+import { Theme, Nav } from "theme.slint";
+import { HubButton, ScrollPage, Heading } from "components.slint";
+
+// A button of the picture.
+component Part inherits Rectangle {
+    in property <bool> on;
+    in property <string> label;
+    in property <length> size;
+    background: root.on ? Theme.accent : Theme.bg;
+    border-width: max(1px, root.size * 0.06);
+    border-color: root.on ? Theme.accent : Theme.text.transparentize(0.55);
+    animate background, border-color { duration: Theme.anim; }
+    Text {
+        text: root.label;
+        color: root.on ? Theme.on-accent : Theme.text;
+        font-size: root.size;
+        font-weight: 700;
+        accessible-role: none;
+    }
+}
+
+// A picture of a controller, drawn here (no maker's artwork). `active` is a button's place in
+// the manifest's list (hub_manifest::PAD_BUTTONS): 0-3 the face buttons by position (bottom,
+// right, left, top), 4-7 LB RB LT RT, 8 back, 9 start, 10-11 the sticks, 12-15 the direction
+// buttons (up, down, left, right). `kind` is gamepad::Style: 0 keyboard, 1 Xbox, 2 PlayStation,
+// 3 Nintendo. The picture is 400 x 270 units, scaled to the width.
+export component PadPicture inherits Rectangle {
+    in property <int> kind: 1;
+    in property <int> active: -1;
+    // The page waits for a button: the picture's outline lights up.
+    in property <bool> listening;
+
+    property <length> k: root.width / 400;
+    property <bool> low-stick: root.kind == 2;
+    property <float> stick-x: root.low-stick ? 150 : 108;
+    property <float> stick-y: root.low-stick ? 150 : 96;
+    property <float> pad-x: root.low-stick ? 108 : 150;
+    property <float> pad-y: root.low-stick ? 96 : 150;
+    property <float> mid-y: root.low-stick ? 64 : 92;
+    property <float> mid-dx: root.low-stick ? 50 : 26;
+    property <brush> line: Theme.text.transparentize(0.55);
+    property <brush> part: Theme.bg;
+
+    // Where the active button is, in the picture's own coordinates.
+    out property <length> active-x: root.k * (root.active == 0 || root.active == 3 ? 292
+        : root.active == 1 ? 318 : root.active == 2 ? 266
+        : root.active == 4 ? 108 : root.active == 5 ? 292 : root.active == 6 ? 106 : root.active == 7 ? 294
+        : root.active == 8 ? 200 - root.mid-dx : root.active == 9 ? 200 + root.mid-dx
+        : root.active == 10 ? root.stick-x : root.active == 11 ? 250
+        : root.active == 14 ? root.pad-x - 15 : root.active == 15 ? root.pad-x + 15 : root.pad-x);
+    out property <length> active-y: root.k * (root.active == 0 ? 122 : root.active == 3 ? 70
+        : root.active == 1 || root.active == 2 ? 96
+        : root.active == 4 || root.active == 5 ? 34 : root.active == 6 || root.active == 7 ? 13
+        : root.active == 8 || root.active == 9 ? root.mid-y
+        : root.active == 10 ? root.stick-y : root.active == 11 ? 150
+        : root.active == 12 ? root.pad-y - 15 : root.active == 13 ? root.pad-y + 15 : root.pad-y);
+
+    height: root.width * 270 / 400;
+
+    // Triggers and shoulder buttons, partly behind the body.
+    for i in 2: Part {
+        on: root.active == 6 + i;
+        size: 11 * root.k;
+        x: (i == 0 ? 78 : 266) * root.k;
+        y: 2 * root.k;
+        width: 56 * root.k;
+        height: 34 * root.k;
+        border-radius: 14 * root.k;
+    }
+    for i in 2: Part {
+        on: root.active == 4 + i;
+        size: 11 * root.k;
+        x: (i == 0 ? 66 : 250) * root.k;
+        y: 25 * root.k;
+        width: 84 * root.k;
+        height: 34 * root.k;
+        border-radius: 12 * root.k;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 400;
+        viewbox-height: 270;
+        fill: @linear-gradient(180deg, Theme.surface-2 0%, Theme.surface 100%);
+        stroke: root.listening ? Theme.accent : root.line;
+        stroke-width: root.listening ? 2.5 * root.k : 1.5 * root.k;
+        commands: "M 92 46 C 130 38 160 42 200 42 C 240 42 270 38 308 46 C 344 52 360 92 372 142 C 384 192 394 240 366 252 C 340 262 322 226 304 206 C 297 198 290 196 280 196 L 120 196 C 110 196 103 198 96 206 C 78 226 60 262 34 252 C 6 240 16 192 28 142 C 40 92 56 52 92 46 Z";
+    }
+
+    // The touch area between the middle buttons, on controllers that have one.
+    if root.kind == 2: Rectangle {
+        x: 162 * root.k;
+        y: 54 * root.k;
+        width: 76 * root.k;
+        height: 44 * root.k;
+        border-radius: 8 * root.k;
+        border-width: 1 * root.k;
+        border-color: root.line;
+    }
+
+    // Sticks.
+    for i in 2: Part {
+        on: root.active == 10 + i;
+        size: 14 * root.k;
+        x: (i == 0 ? root.stick-x : 250) * root.k - self.width / 2;
+        y: (i == 0 ? root.stick-y : 150) * root.k - self.height / 2;
+        width: 50 * root.k;
+        height: self.width;
+        border-radius: self.width / 2;
+        Rectangle {
+            width: 32 * root.k;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Theme.surface-2;
+            border-width: 1 * root.k;
+            border-color: root.line;
+        }
+    }
+
+    // Direction buttons: a cross, and the active arm over it.
+    Rectangle {
+        x: root.pad-x * root.k - self.width / 2;
+        y: root.pad-y * root.k - self.height / 2;
+        width: 48 * root.k;
+        height: 17 * root.k;
+        border-radius: 4 * root.k;
+        background: root.part;
+        border-width: 1 * root.k;
+        border-color: root.line;
+    }
+    Rectangle {
+        x: root.pad-x * root.k - self.width / 2;
+        y: root.pad-y * root.k - self.height / 2;
+        width: 17 * root.k;
+        height: 48 * root.k;
+        border-radius: 4 * root.k;
+        background: root.part;
+        border-width: 1 * root.k;
+        border-color: root.line;
+    }
+    Rectangle {
+        x: root.pad-x * root.k - self.width / 2;
+        y: root.pad-y * root.k - self.height / 2;
+        width: 16 * root.k;
+        height: 15 * root.k;
+        background: root.part;
+    }
+    if root.active >= 12: Rectangle {
+        x: root.active-x - self.width / 2;
+        y: root.active-y - self.height / 2;
+        width: 17 * root.k;
+        height: self.width;
+        border-radius: 4 * root.k;
+        background: Theme.accent;
+    }
+
+    // The two middle buttons.
+    for i in 2: Part {
+        on: root.active == 8 + i;
+        size: 10 * root.k;
+        label: root.kind == 3 ? (i == 0 ? "−" : "+") : "";
+        x: (200 + (i == 0 ? -root.mid-dx : root.mid-dx)) * root.k - self.width / 2;
+        y: root.mid-y * root.k - self.height / 2;
+        width: 16 * root.k;
+        height: (root.kind == 2 ? 10 : 16) * root.k;
+        border-radius: self.height / 2;
+    }
+
+    // Face buttons, with the signs of the controller in use.
+    for sign[i] in root.kind == 2 ? ["", "", "", ""] : root.kind == 3 ? ["B", "A", "Y", "X"] : ["A", "B", "X", "Y"]: Part {
+        on: root.active == i;
+        size: 13 * root.k;
+        label: sign;
+        x: (i == 1 ? 318 : i == 2 ? 266 : 292) * root.k - self.width / 2;
+        y: (i == 0 ? 122 : i == 3 ? 70 : 96) * root.k - self.height / 2;
+        width: 25 * root.k;
+        height: self.width;
+        border-radius: self.width / 2;
+        // Drawn, not written: not every font has these signs.
+        if root.kind == 2: Path {
+            width: 12 * root.k;
+            height: self.width;
+            viewbox-width: 12;
+            viewbox-height: 12;
+            stroke: root.active == i ? Theme.on-accent : Theme.text;
+            stroke-width: 1.6 * root.k;
+            fill: transparent;
+            commands: i == 0 ? "M 2 2 L 10 10 M 10 2 L 2 10"
+                : i == 1 ? "M 10.5 6 A 4.5 4.5 0 1 1 1.5 6 A 4.5 4.5 0 1 1 10.5 6 Z"
+                : i == 2 ? "M 2 2 L 10 2 L 10 10 L 2 10 Z" : "M 6 1.5 L 10.8 9.8 L 1.2 9.8 Z";
+        }
+    }
+}
+
+// A game control on the controller page. `index`: its place in both columns together; `button`:
+// the button it is on, as PadPicture counts them (-1: none).
+export struct PadRow {
+    index: int,
+    label: string,
+    value: string,
+    help: string,
+    button: int,
+    enabled: bool,
+}
+
+// What the page says: the button to press now, or the last change, the control's help, buttons
+// that drive several controls.
+component PadNotes inherits VerticalLayout {
+    in property <string> text;
+    in property <string> message;
+    in property <int> message-level;
+    in property <string> shared;
+    in property <bool> centered;
+    spacing: 6 * Theme.u;
+    alignment: start;
+    if root.message != "": Text {
+        text: root.message;
+        color: root.message-level == 2 ? Theme.danger : root.message-level == 3 ? Theme.ok : Theme.text;
+        font-size: Theme.body;
+        font-weight: 700;
+        wrap: word-wrap;
+        horizontal-alignment: root.centered ? center : left;
+        accessible-live-region: polite;
+    }
+    if root.shared != "": Text {
+        text: root.shared;
+        color: Theme.warn;
+        font-size: Theme.small;
+        wrap: word-wrap;
+        horizontal-alignment: root.centered ? center : left;
+    }
+    if root.text != "": Text {
+        text: root.text;
+        color: Theme.muted;
+        font-size: Theme.small;
+        wrap: word-wrap;
+        horizontal-alignment: root.centered ? center : left;
+    }
+}
+
+component PadButton inherits HubButton {
+    in property <PadRow> entry;
+    in property <bool> waiting;
+    text: self.entry.label;
+    value: self.waiting ? @tr("Press a button") : self.entry.value;
+    enabled: self.entry.enabled;
+    text-size: Theme.small;
+    pad-x: 16 * Theme.u;
+    pad-y: 2 * Theme.u;
+    min-height: 0px;
+    grid-nav: true;
+}
+
+// The controller page: the game's controls on both sides of a picture of the controller, with a
+// line from the control in focus to the button it is on. `focus-at` counts the controls left
+// column first, then Reset and Back.
+export component PadPage inherits ScrollPage {
+    in property <[PadRow]> left;
+    in property <[PadRow]> right;
+    in-out property <int> focus-at;
+    in property <int> capture: -1;
+    in property <bool> can-reset;
+    in property <string> text;
+    in property <string> message;
+    in property <int> message-level;
+    in property <string> shared;
+    in property <int> kind;
+    callback choose(int);
+    callback reset();
+
+    property <int> lefts: root.left.length;
+    property <int> all: root.lefts + root.right.length;
+    property <bool> on-row: root.focus-at >= 0 && root.focus-at < root.all;
+    property <bool> on-left: root.focus-at < root.lefts;
+    property <int> line-row: root.on-left ? root.focus-at : root.focus-at - root.lefts;
+    property <PadRow> current: root.on-left ? root.left[root.focus-at] : root.right[root.focus-at - root.lefts];
+    property <int> button: root.on-row ? root.current.button : -1;
+    property <string> note: root.capture >= 0
+        ? @tr("Press the button for \"{}\" on your controller. Esc cancels, and so does waiting 10 seconds.", root.current.label)
+        : root.on-row && root.current.help != "" ? root.current.help : root.text;
+    // Narrow windows have the two columns only: a picture between them would be too small to read.
+    property <bool> wide: Theme.window-width - 2 * Theme.side >= 900 * Theme.u;
+    property <length> row-h: 46 * Theme.u;
+    property <length> step: 51 * Theme.u;
+    property <length> inner: root.width - 56 * Theme.u;
+    property <length> col-w: root.wide ? min(300 * Theme.u, root.inner * 0.29) : (root.inner - 16 * Theme.u) / 2;
+
+    // Moves the focus from control `i` as on screen.
+    function go(i: int, dx: int, dy: int) {
+        let to = i < root.lefts
+            ? (dx > 0 ? (root.all > root.lefts ? min(root.lefts + i, root.all - 1) : i)
+                : dy > 0 ? (i + 1 < root.lefts ? i + 1 : root.all)
+                : dy < 0 ? max(0, i - 1) : i)
+            : i < root.all
+            ? (dx < 0 ? (root.lefts > 0 ? min(i - root.lefts, root.lefts - 1) : i)
+                : dy > 0 ? (i + 1 < root.all ? i + 1 : root.all + 1)
+                : dy < 0 ? max(root.lefts, i - 1) : i)
+            : i == root.all
+            ? (dx > 0 ? root.all + 1 : dy < 0 && root.all > 0 ? (root.lefts > 0 ? root.lefts : root.all) - 1 : i)
+            : (dx < 0 ? root.all : dy < 0 && root.all > 0 ? root.all - 1 : i);
+        if (to != i) {
+            Nav.sound(0);
+            root.focus-at = to;
+        }
+    }
+
+    VerticalLayout {
+        padding: 28 * Theme.u;
+        spacing: 14 * Theme.u;
+        alignment: start;
+        Heading { text: @tr("Controller buttons"); }
+        if !root.wide: PadNotes {
+            text: root.note;
+            message: root.message;
+            message-level: root.message-level;
+            shared: root.shared;
+        }
+        area := Rectangle {
+            height: max(root.wide ? 400 * Theme.u : 0px, max(root.lefts, root.all - root.lefts) * root.step - 5 * Theme.u);
+            if root.wide: picture := PadPicture {
+                x: (area.width - self.width) / 2;
+                y: 0px;
+                width: min(430 * Theme.u, area.width - 2 * root.col-w - 56 * Theme.u);
+                kind: root.kind;
+                active: root.button;
+                listening: root.capture >= 0;
+                // The line: out of the row, then to the button. It is as large as the whole area,
+                // because a Path is cut off at its own edges.
+                if self.active >= 0: Path {
+                    x: -picture.x;
+                    y: 0px;
+                    width: area.width;
+                    height: area.height;
+                    viewbox-width: self.width / 1px;
+                    viewbox-height: self.height / 1px;
+                    stroke: Theme.accent;
+                    stroke-width: 2.5 * Theme.u;
+                    fill: transparent;
+                    property <length> side-x: root.on-left ? root.col-w : area.width - root.col-w;
+                    property <length> row-y: root.line-row * root.step + root.row-h / 2;
+                    property <length> bend-x: side-x + (root.on-left ? 24 : -24) * Theme.u;
+                    property <length> end-x: picture.x + picture.active-x;
+                    property <length> end-y: picture.active-y;
+                    // It ends at the button's edge, so the sign on the button stays readable.
+                    property <float> reach: sqrt(pow((bend-x - end-x) / 1px, 2) + pow((row-y - end-y) / 1px, 2));
+                    property <float> stop: min(1, 12 * (picture.width / 400px) / max(1, reach));
+                    MoveTo { x: side-x / 1px; y: row-y / 1px; }
+                    LineTo { x: bend-x / 1px; y: row-y / 1px; }
+                    LineTo { x: (end-x + (bend-x - end-x) * stop) / 1px; y: (end-y + (row-y - end-y) * stop) / 1px; }
+                }
+            }
+            for row[i] in root.left: PadButton {
+                x: 0px;
+                y: i * root.step;
+                width: root.col-w;
+                height: root.row-h;
+                entry: row;
+                waiting: root.capture == row.index;
+                want-focus: root.focus-at == row.index;
+                clicked => { root.choose(row.index); }
+                got-focus => { root.focus-at = row.index; }
+                nav(dx, dy) => { root.go(row.index, dx, dy); }
+            }
+            for row[i] in root.right: PadButton {
+                x: area.width - self.width;
+                y: i * root.step;
+                width: root.col-w;
+                height: root.row-h;
+                entry: row;
+                waiting: root.capture == row.index;
+                want-focus: root.focus-at == row.index;
+                clicked => { root.choose(row.index); }
+                got-focus => { root.focus-at = row.index; }
+                nav(dx, dy) => { root.go(row.index, dx, dy); }
+            }
+            if root.wide: PadNotes {
+                x: root.col-w + 24 * Theme.u;
+                y: min(430 * Theme.u, area.width - 2 * root.col-w - 56 * Theme.u) * 270 / 400 + 12 * Theme.u;
+                width: area.width - 2 * root.col-w - 48 * Theme.u;
+                centered: true;
+                text: root.note;
+                message: root.message;
+                message-level: root.message-level;
+                shared: root.shared;
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 14 * Theme.u;
+            HubButton {
+                text: @tr("Reset controller to defaults");
+                enabled: root.can-reset;
+                grid-nav: true;
+                want-focus: root.focus-at == root.all;
+                clicked => { root.reset(); }
+                got-focus => { root.focus-at = root.all; }
+                nav(dx, dy) => { root.go(root.all, dx, dy); }
+            }
+            HubButton {
+                text: root.capture >= 0 ? @tr("Cancel") : @tr("Back");
+                min-width: 180 * Theme.u;
+                grid-nav: true;
+                want-focus: root.focus-at == root.all + 1;
+                clicked => { Nav.back(); }
+                got-focus => { root.focus-at = root.all + 1; }
+                nav(dx, dy) => { root.go(root.all + 1, dx, dy); }
+            }
+        }
+    }
+}

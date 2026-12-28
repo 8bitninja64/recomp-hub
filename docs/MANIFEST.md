@@ -123,8 +123,8 @@ confirm = "{data}/launcher/confirm.wav"   # from {data} or {game_dir}; .wav only
 primary = "#25394F"
 accent = "#D5B277"
 background = "#0E131B"
-corners = "square"              # "round" (default) or "square", like the game's own menus
-selection = "bar"               # marks the menu entry in focus: "plate" (default), "bar", "underline"
+corners = "round"               # "round" or "square": accepted, not used (always rounded)
+selection = "plate"             # "plate", "bar" or "underline": accepted, not used
 capitals = true                 # menu entries in capitals; default false
 
 [features]                      # what the game offers; each must be backed by data
@@ -235,6 +235,13 @@ max = 100
 step = 5                        # positions 0, 5, ... 100 (at most 101)
 default = "100"                 # optional: one of the positions, as plain digits
 
+[[options.categories.rows]]     # ...or a game control and the controller button it is on
+id = "jump"
+label = "Jump"                  # at most 40 characters
+kind = "button"
+key = "controller/jump"
+default = "a"                   # a button by its place on an Xbox controller
+
 [[options.categories.rows]]     # any row may apply only while another row has some values
 id = "hud"
 label = "HUD"
@@ -309,7 +316,9 @@ copies the folder it was opened from to `<place>/<folder>`.
 - The original folder is not changed or deleted. Opening it again opens the installed copy, as
   long as that copy exists.
 - With `paths.portable_marker`, the player can choose to keep saves in the new folder too; the
-  marker file is then put in the copy.
+  marker file is then put in the copy. This is on at first, unless the game already has data in
+  its usual folder. Without `[install]`, setup puts the marker in the game folder under the same
+  condition.
 - Nothing of the game runs for this step, and no shortcut is made. `.recomp-hub` and
   `recomp-hub-data` are not copied. A link that leads out of the folder stops the copy.
 
@@ -562,7 +571,18 @@ menus use, with the strict INI writer of `hub_core::ini`. Design and behaviour:
   exactly; a value in the file that is not exactly a position (`33`, `100.0`) shows as
   "Custom (...)" and is left as it is until the player picks a position. On screen a slider is a
   list of its positions, like a choice row, so a controller needs no extra buttons.
-- `when` (any kind of row): `row` is the id of another choice or slider row, which has no
+- Button rows (`kind = "button"`): `key` and `default` are required; no `choices`, `when`,
+  `min`/`max`/`step`, `max_length` or `allowed`; labels at most 40 characters; at most 24 per
+  category. The buttons are `a b x y lb rb lt rt back start ls rs dpad_up dpad_down dpad_left
+  dpad_right`, by their place on an Xbox controller (`a` is the bottom one, also on Nintendo
+  controllers). The key gets the button's own name, or the game's word for it from
+  `[options] buttons = { a = "South", b = "East" }`; then only the buttons named there are
+  offered (at least two, each with a value of its own). A category's button rows are not on its
+  page: **Controller buttons** opens a page of their own, with a picture of the controller, and
+  their own "Reset controller to defaults" (also when `reset` is off). Several controls may be on
+  one button; the page says so. A Recomp Hub that does not know button rows refuses the manifest:
+  ship one that does.
+- `when` (any kind of row but button rows): `row` is the id of another choice or slider row, which has no
   `when` of its own (one level only); `choices` lists, each once and at least one, choice ids of
   that row (slider rows: positions as plain digits). The row applies only while that row is on
   one of them, read from the settings file like the row itself; when that row's keys are

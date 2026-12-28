@@ -32,10 +32,10 @@
 //! emits it for debug builds; `SLINT_EMIT_DEBUG_INFO=1` at build time does the same. Without it
 //! the accessibility tests fail with a message saying so.
 
-use crate::{AppWindow, BrowseRow, CheckRow, ChoiceItem, ComponentItem, Focus, KeyCap, KeyRow, LinkItem, MenuItem, ModRow, PageRow, StepItem, Theme};
+use crate::{AppWindow, BrowseRow, CheckRow, ChoiceItem, ComponentItem, Focus, KeyCap, KeyRow, LinkItem, MenuItem, ModRow, PadRow, PageRow, StepItem, Theme};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, ElementRoot, TestingBackend, TestingBackendOptions};
 use slint::platform::{Key, WindowEvent};
-use slint::{ComponentHandle, LogicalSize, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, LogicalSize, Model, ModelRc, SharedString, VecModel};
 use std::cell::Cell;
 use std::fmt::Write as _;
 use std::ops::ControlFlow;
@@ -117,8 +117,6 @@ const SHOTS: &[Shot] = &[
     setup("setup-welcome", 0),
     setup("setup-files", 1),
     setup("setup-prepare", 2),
-    setup("setup-controller", 3),
-    setup("setup-graphics", 4),
     setup("setup-ready", 5),
     setup("setup-install", 6),
     setup("setup-shaders", 7),
@@ -141,6 +139,7 @@ const SHOTS: &[Shot] = &[
     shot("notices", 17),
     shot("components", 18),
     shot("shaders", 19),
+    shot("controller", 20),
 ];
 
 /// Window sizes of design section 4: logical width and height, window scale factor.
@@ -185,7 +184,7 @@ fn set_window_size(ui: &AppWindow, w: u32, h: u32, scale: u32) {
 fn show(ui: &AppWindow, shot: &Shot) {
     ui.set_setup_page(shot.setup_page);
     // The page's place in the list of steps (not its id).
-    ui.set_setup_index([0, 2, 3, 4, 5, 7, 1, 6][shot.setup_page as usize]);
+    ui.set_setup_index([0, 2, 3, 0, 0, 5, 1, 4][shot.setup_page as usize]);
     ui.set_installer(shot.screen == 1);
     ui.set_kb_open(shot.keyboard);
     ui.set_has_background(shot.art);
@@ -417,13 +416,13 @@ fn fill(ui: &AppWindow) {
 
     // Setup
     ui.set_setup_steps(model(
-        ["Welcome", "Install", "Game files", "Prepare", "Controller", "Graphics", "Shaders", "Ready"]
+        ["Welcome", "Install", "Game files", "Prepare", "Shaders", "Ready"]
             .iter()
             .map(|l| StepItem { label: s(l) })
             .collect(),
     ));
     ui.set_welcome_text(s(
-        "Recomp Hub checks your copy of the game, prepares it, and helps you set up a controller and graphics.",
+        "Recomp Hub will get Example Game ready in a few short steps.\n\nThe game stays in this folder: C:\\Games\\Example Game\nIt keeps its own data (such as saves and settings) in: C:\\Users\\Player\\AppData\\Roaming\\Example Game",
     ));
     ui.set_input_label(s("Choose your game files"));
     ui.set_input_help(s("Pick the folder or disc image of your own copy of the game."));
@@ -436,8 +435,6 @@ fn fill(ui: &AppWindow) {
     ui.set_prepare_progress(0.42);
     ui.set_prepare_text(s("Extracting game files..."));
     ui.set_prepare_detail(s("512 of 1,204 files"));
-    ui.set_controllers(model(vec![s("Xbox Wireless Controller"), s("Steam Deck Controller")]));
-    ui.set_controller_text(s("These controllers are connected. You can change the buttons in the game."));
     ui.set_presets(model(vec![
         choice("Handheld", "Lower resolution, steady 30 FPS"),
         choice("Balanced", "Native resolution, 60 FPS"),
@@ -483,6 +480,45 @@ fn fill(ui: &AppWindow) {
     ui.set_support_label(s("Support the port"));
     ui.set_support_message(s("Thank you for playing."));
     ui.set_info_text(s("Example Game, native PC recompilation. Version 1.2.0."));
+
+    // Controller buttons
+    let pad = |rows: &[(i32, &str, &str, i32)]| {
+        model(
+            rows.iter()
+                .map(|(index, label, value, button)| PadRow {
+                    index: *index,
+                    label: s(label),
+                    value: raw(value),
+                    help: s(if *index == 0 { "Hold to aim, let go to lower the weapon." } else { "" }),
+                    button: *button,
+                    enabled: true,
+                })
+                .collect(),
+        )
+    };
+    ui.set_pad_left(pad(&[
+        (0, "Aim", "LT", 6),
+        (1, "Previous item", "LB", 4),
+        (2, "Map", "View", 8),
+        (3, "Walk slowly", "LS", 10),
+        (4, "Look up", "D-pad ↑", 12),
+        (5, "Look down", "D-pad ↓", 13),
+        (6, "Look left", "D-pad ←", 14),
+        (7, "Look right", "D-pad →", 15),
+    ]));
+    ui.set_pad_right(pad(&[
+        (8, "Fire", "RT", 7),
+        (9, "Next item", "RB", 5),
+        (10, "Pause", "Menu", 9),
+        (11, "Center the camera", "RS", 11),
+        (12, "Jump", "A", 0),
+        (13, "Draw or put away the weapon", "B", 1),
+        (14, "Attack", "X", 2),
+        (15, "Crouch", "X", 2),
+    ]));
+    ui.set_pad_can_reset(true);
+    ui.set_pad_text(s("Choose an action, then press the button for it on your controller."));
+    ui.set_pad_shared(s("X is used for: Attack, Crouch."));
 
     // File browser
     ui.set_browse_title(s("Choose the game folder"));
@@ -957,7 +993,7 @@ fn press(ui: &AppWindow, key: Key) {
 }
 
 /// Tab walks the buttons of a screen once, in reading order, starting at the first one, and
-/// comes back to the start.
+/// comes back to the start. Home has two columns: the menu, then Exit and what is below it.
 fn assert_tab_order(screen: i32, first_label: &str) {
     let ui = new_window(CHECK_SIZE.0, CHECK_SIZE.1, 1);
     // Enter the screen after the window has its size, so autofocus happens in the final layout.
@@ -967,7 +1003,12 @@ fn assert_tab_order(screen: i32, first_label: &str) {
     settle();
     let all = elements(&ui);
     require_debug_info(&all, &format!("screen {screen}"));
-    let expected: Vec<String> = buttons_in_reading_order(&all).iter().map(|b| button_label(b, &all)).collect();
+    let mut buttons = buttons_in_reading_order(&all);
+    if screen == 0 {
+        // Stable: the rows stay in order inside each column.
+        buttons.sort_by_key(|b| b.x > CHECK_SIZE.0 as f32 / 2.0);
+    }
+    let expected: Vec<String> = buttons.iter().map(|b| button_label(b, &all)).collect();
     assert!(expected.len() >= 2, "screen {screen}: too few buttons found: {expected:?}");
     assert_eq!(expected[0], first_label, "screen {screen}: reading order {expected:?}");
     assert!(expected.iter().all(|l| !l.is_empty()), "screen {screen}: a button without text: {expected:?}");
@@ -1020,8 +1061,8 @@ fn one_click_presses_an_unfocused_button() {
     require_debug_info(&all, "home");
     let buttons: Vec<&Element> = all.iter().filter(|e| e.is_a("HubButton") && e.enabled).collect();
     assert!(buttons.len() >= 2, "home: too few buttons: {}", buttons.len());
-    // The first button takes the focus as the screen appears; click the last one.
-    let target = buttons[buttons.len() - 1];
+    // Play takes the focus as the screen appears; click the one in the bottom right corner.
+    let target = buttons.iter().max_by(|a, b| (a.x + a.y).total_cmp(&(b.x + b.y))).unwrap();
     let position = slint::LogicalPosition::new(target.x + target.w / 2.0, target.y + target.h / 2.0);
     let serial = ui.global::<Theme>().get_focus_serial();
     ui.window().dispatch_event(WindowEvent::PointerMoved { position });
@@ -1030,7 +1071,7 @@ fn one_click_presses_an_unfocused_button() {
     settle();
     assert_eq!(presses.get(), 1, "one click on {} did not press it", button_label(target, &all));
     assert_ne!(serial, ui.global::<Theme>().get_focus_serial(), "the clicked button did not take the focus");
-    // The last button is Recomp Hub's own support button (bottom right).
+    // That is Recomp Hub's own support button.
     assert_eq!(recorded.borrow().as_str(), "home.coffee", "the clicked button was not recorded for focus restoration");
 }
 
@@ -1701,26 +1742,28 @@ fn setup_leads_to_the_launcher_only_when_there_is_one() {
     settle();
     let launcher = labels(&ui);
     assert!(launcher.iter().any(|l| l == "Back to Home") && !launcher.iter().any(|l| l == "Quit"), "{launcher:?}");
-    // Setup that ended with a problem never offers Play.
+    // Setup that is done leads to the launcher, and only there.
+    show(&ui, &setup("setup-ready", 5));
+    let ready = labels(&ui);
+    assert!(ready.iter().any(|l| l == "Start Launcher") && !ready.iter().any(|l| l == "Play"), "{ready:?}");
+    // Setup that ended with a problem offers neither.
     ui.set_finish_ready(false);
     show(&ui, &setup("setup-ready", 5));
     let unfinished = labels(&ui);
-    assert!(!unfinished.iter().any(|l| l == "Play" || l == "Open the Launcher"), "{unfinished:?}");
+    assert!(!unfinished.iter().any(|l| l == "Play" || l == "Start Launcher"), "{unfinished:?}");
 }
 
-/// The menu shows the game's own logo, or its name; its entries follow the game's menu style, and
-/// each style marks the entry in focus visibly (pixels change when the focus arrives). Images:
+/// The menu shows the game's own logo, or its name; the entry in focus is marked visibly (pixels
+/// change when the focus arrives), in capitals or not. Images:
 /// `target/ui-snapshots/en/menu-<style>.png`.
 #[test]
-fn menu_styles_mark_the_entry_in_focus() {
+fn the_menu_marks_the_entry_in_focus() {
     let dir = snapshot_root().join("en");
     std::fs::create_dir_all(&dir).unwrap();
-    for (selection, name) in [(0, "plate"), (1, "bar"), (2, "underline")] {
+    for (capitals, name) in [(false, "plain"), (true, "capitals")] {
         let ui = new_window(CHECK_SIZE.0, CHECK_SIZE.1, 1);
         let theme = ui.global::<Theme>();
-        theme.set_selection(selection);
-        theme.set_round(0.12);
-        theme.set_capitals(selection != 0);
+        theme.set_capitals(capitals);
         ui.set_logo_art(test_art());
         ui.set_has_logo(true);
         show(&ui, &Shot { name: "home-art", screen: 0, setup_page: 0, keyboard: false, art: true });
@@ -1735,8 +1778,8 @@ fn menu_styles_mark_the_entry_in_focus() {
         };
         let e = entry(&ui);
         let before = crop(&ui, &e);
-        // Play, Skip the launcher, the menu's first entry, Graphics.
-        for _ in 0..3 {
+        // Play, the menu's first entry, Graphics.
+        for _ in 0..2 {
             press(&ui, Key::Tab);
         }
         settle();
@@ -1745,5 +1788,71 @@ fn menu_styles_mark_the_entry_in_focus() {
         let after = crop(&ui, &e);
         assert_ne!(before, after, "{name}: the focus does not show");
         write_png(&dir.join(format!("menu-{name}.png")), &ui.window().take_snapshot().unwrap()).unwrap();
+    }
+}
+
+/// The controller page's directions move as on screen: down a column, across to the other one at
+/// the same height, and from the last row to the buttons below.
+#[test]
+fn controller_page_moves_in_two_columns() {
+    let ui = new_window(1280, 800, 1);
+    ui.set_screen(-1);
+    settle();
+    ui.set_pad_focus(0);
+    show(&ui, &shot("controller", 20));
+    let walk = |key: Key, expected: i32| {
+        press(&ui, key);
+        assert_eq!(ui.get_pad_focus(), expected);
+    };
+    walk(Key::DownArrow, 1);
+    walk(Key::RightArrow, 9);
+    walk(Key::UpArrow, 8);
+    walk(Key::UpArrow, 8);
+    walk(Key::LeftArrow, 0);
+    for i in 1..8 {
+        walk(Key::DownArrow, i);
+    }
+    walk(Key::DownArrow, 16);
+    walk(Key::RightArrow, 17);
+    walk(Key::UpArrow, 15);
+    walk(Key::DownArrow, 17);
+    walk(Key::LeftArrow, 16);
+    walk(Key::UpArrow, 7);
+}
+
+/// The picture for every kind of controller, with each of its buttons lit, and the waiting state.
+#[test]
+fn controller_pictures_light_every_button() {
+    let dir = snapshot_root().join("controller");
+    std::fs::create_dir_all(&dir).unwrap();
+    for (style, name) in [(1, "xbox"), (2, "playstation"), (3, "nintendo")] {
+        let ui = new_window(1280, 800, 1);
+        ui.set_pad_style(style);
+        let kind = [crate::gamepad::Style::Xbox, crate::gamepad::Style::PlayStation, crate::gamepad::Style::Nintendo][style as usize - 1];
+        let named = |rows: ModelRc<PadRow>| {
+            let name = |r: PadRow| PadRow { value: raw(&crate::gamepad::button_label(kind, hub_manifest::PAD_BUTTONS[r.button as usize])), ..r };
+            model(rows.iter().map(name).collect())
+        };
+        ui.set_pad_left(named(ui.get_pad_left()));
+        ui.set_pad_right(named(ui.get_pad_right()));
+        show(&ui, &shot("controller", 20));
+        let mut images = Vec::new();
+        for i in 0..15 {
+            ui.set_pad_focus(i);
+            settle();
+            let image = ui.window().take_snapshot().unwrap();
+            // The middle of the window only: the rows' own focus is not what is checked.
+            let (w, h) = (image.width() as usize, image.height() as usize);
+            let middle: Vec<_> = (0..h).flat_map(|y| image.as_slice()[y * w + w * 38 / 100..y * w + w * 62 / 100].to_vec()).collect();
+            assert!(!images.contains(&middle), "{name}: control {i} lights nothing new");
+            images.push(middle);
+            if matches!(i, 1 | 6 | 12) {
+                write_png(&dir.join(format!("{name}-{i}.png")), &image).unwrap();
+            }
+        }
+        ui.set_pad_focus(12);
+        ui.set_pad_capture(12);
+        settle();
+        write_png(&dir.join(format!("{name}-waiting.png")), &ui.window().take_snapshot().unwrap()).unwrap();
     }
 }

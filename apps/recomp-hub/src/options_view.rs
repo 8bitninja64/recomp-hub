@@ -10,6 +10,7 @@ use hub_core::net::Adapter;
 use hub_core::online::{AddressChoice, AddressRow, AddressState, CheckNote, NetworkRow, OnlineState, SwitchRow, SwitchState};
 use hub_core::options::{Category, Condition, ResetChange, Row, RowState, TextRule};
 use hub_i18n::{tr, trn};
+use crate::gamepad::{button_label, Style};
 use hub_manifest::RowKind;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -35,6 +36,8 @@ pub fn next_start() -> String {
 pub enum Action {
     /// Open the graphics presets.
     Presets,
+    /// Open the controller page of a category.
+    Controller(String),
     /// Open the list of choices of an option row.
     Choice(String),
     /// Open the text field of an option text row.
@@ -249,7 +252,19 @@ pub fn preset_item(current: Option<String>, blocked: bool) -> Item {
 /// applies at the next start. `hold_unknown`: see [`state_note`].
 pub fn category_items(category: &Category, blocked: bool, changed: &BTreeSet<String>, hold_unknown: bool) -> Vec<Item> {
     let mut items = Vec::new();
-    for row in &category.rows {
+    if category.rows.iter().any(|r| r.kind == RowKind::Button) {
+        items.push(Item {
+            key: KEY_CONTROLLER.into(),
+            style: STYLE_BUTTON,
+            title: tr!("Controller buttons"),
+            help: tr!("See which button does what, and change it."),
+            action: Some(Action::Controller(category.id.clone())),
+            // It opens while nothing can be changed too: the page then only shows the buttons.
+            enabled: true,
+            ..Item::default()
+        });
+    }
+    for row in category.rows.iter().filter(|r| r.kind != RowKind::Button) {
         let key = row_key(&row.id);
         let (mut note, mut level) = state_note(&row.state, row.held_by_safe_mode, row.restart && changed.contains(&key), hold_unknown);
         if let Some(c) = row.condition.as_ref().filter(|c| !c.holds)
@@ -266,7 +281,7 @@ pub fn category_items(category: &Category, blocked: bool, changed: &BTreeSet<Str
             help.push_str(&tr!("Changes apply at the next start of the game."));
         }
         let action = match row.kind {
-            RowKind::Choice | RowKind::Slider => Action::Choice(row.id.clone()),
+            RowKind::Choice | RowKind::Slider | RowKind::Button => Action::Choice(row.id.clone()),
             RowKind::Text => Action::Text(row.id.clone()),
         };
         items.push(Item {
@@ -294,6 +309,79 @@ pub fn category_items(category: &Category, blocked: bool, changed: &BTreeSet<Str
         });
     }
     items
+}
+
+// ------------------------------------------------------------------------- Controller buttons
+
+/// The controller page's entry on its category's page.
+pub const KEY_CONTROLLER: &str = "controller";
+
+/// Names a button row's choices as they are on the player's kind of controller.
+pub fn name_buttons(row: &mut Row, style: Style) {
+    if row.kind == RowKind::Button {
+        for c in &mut row.choices {
+            c.label = button_label(style, &c.id);
+        }
+    }
+}
+
+/// One game control on the controller page.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PadItem {
+    pub id: String,
+    pub label: String,
+    pub value: String,
+    /// The row's help, or why it cannot be changed.
+    pub help: String,
+    /// The button it is on (its place in `PAD_BUTTONS`), if the file names one the game knows.
+    pub button: Option<usize>,
+    pub enabled: bool,
+}
+
+/// The button a row is on.
+fn row_button(row: &Row) -> Option<&str> {
+    match &row.state {
+        RowState::Choice { id } | RowState::Default { id } => Some(id),
+        _ => None,
+    }
+}
+
+/// The controls of the controller page, left and right of the picture: each stands on the side
+/// of the button the game starts with, so a change never moves it.
+pub fn pad_items(category: &Category, blocked: bool, hold_unknown: bool) -> (Vec<PadItem>, Vec<PadItem>) {
+    let (mut left, mut right) = (Vec::new(), Vec::new());
+    for row in category.rows.iter().filter(|r| r.kind == RowKind::Button) {
+        let (note, _) = state_note(&row.state, row.held_by_safe_mode, false, hold_unknown);
+        let button = row_button(row);
+        let item = PadItem {
+            id: row.id.clone(),
+            label: row.label.clone(),
+            value: button.map_or_else(|| row_value(row), |b| choice_label(row, b)),
+            help: if note.is_empty() { row.help.clone() } else { note },
+            button: button.and_then(|b| hub_manifest::PAD_BUTTONS.iter().position(|p| *p == b)),
+            enabled: !blocked && can_write(row.held_by_safe_mode, &row.state),
+        };
+        let on_left = matches!(row.default.as_deref(), Some("lb" | "lt" | "back" | "ls" | "dpad_up" | "dpad_down" | "dpad_left" | "dpad_right"));
+        if on_left { left.push(item) } else { right.push(item) }
+    }
+    (left, right)
+}
+
+/// Buttons that drive more than one control ("LB is used for: Jump, Aim."), one per line.
+pub fn shared_buttons(category: &Category) -> String {
+    let mut uses: BTreeMap<usize, (String, Vec<&str>)> = BTreeMap::new();
+    for row in category.rows.iter().filter(|r| r.kind == RowKind::Button) {
+        if let Some(button) = row_button(row)
+            && let Some(at) = hub_manifest::PAD_BUTTONS.iter().position(|p| *p == button)
+        {
+            uses.entry(at).or_insert_with(|| (choice_label(row, button), Vec::new())).1.push(&row.label);
+        }
+    }
+    uses.into_values()
+        .filter(|(_, rows)| rows.len() > 1)
+        .map(|(button, rows)| tr!("{button} is used for: {actions}.", button = button, actions = rows.join(", ")))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 /// The choices of an option row as (label, description), and the current one (-1: none).

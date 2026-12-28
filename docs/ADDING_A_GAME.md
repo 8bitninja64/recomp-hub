@@ -205,9 +205,7 @@ icon = "assets/icon.png"               # the window icon; else Recomp Hub's own
 [theme]
 primary = "#3B2A55"
 accent = "#C9A2FF"
-corners = "square"                     # shapes and menu like your game's own
-selection = "bar"
-capitals = true
+capitals = true                        # menu entries in capitals, like your game's own
 ```
 
 To look like the game, have your program write its logo, a background and (as a `.ttf`) its menu
@@ -375,8 +373,9 @@ are fixed by Recomp Hub, not by the manifest:
    GPL-3.0-or-later too. (A summary, not legal advice.)
 4. Players start `recomp-hub(.exe)`; your program stays startable on its own. For Steam, players
    add `recomp-hub` as a non-Steam game (see the README).
-5. To keep everything in the game folder (USB drives), ship an empty `recomp-hub.portable` file
-   next to Recomp Hub: its own data then goes to `recomp-hub-data/` beside it.
+5. Recomp Hub keeps its own data in `recomp-hub-data/` beside it, unless the player already has
+   data for the game in the per-user folder. To keep it beside the program always (USB drives),
+   ship an empty `recomp-hub.portable` file next to Recomp Hub.
 6. The launcher is your game's own: with a game open it goes by "<name> Launcher" (for example
    "My Game Launcher", translated), the window title shows only the game's name, and the header,
    footer, headings and texts use that name in place of "Recomp Hub". `launcher_name` in `[game]`

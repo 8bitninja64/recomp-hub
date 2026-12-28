@@ -60,6 +60,24 @@ pub struct InstallRecord {
     pub to: PathBuf,
 }
 
+/// Whether the game can keep its data in its own folder and has none in the player's user folder
+/// yet: then nothing is lost by keeping it beside the game from the start.
+pub fn can_keep_data_here(ctx: &GameContext) -> bool {
+    let paths = &ctx.manifest.paths;
+    paths.portable_marker.is_some()
+        && paths.portable_data.is_some()
+        && !ctx.runs_appimage()
+        && ctx.data_dir().is_ok_and(|d| !d.starts_with(&ctx.game_dir) && std::fs::read_dir(&d).map_or(true, |mut entries| entries.next().is_none()))
+}
+
+/// Puts the game's own portable marker in its folder. It must be possible ([`can_keep_data_here`]).
+pub fn keep_data_here(ctx: &GameContext) -> std::io::Result<()> {
+    match &ctx.manifest.paths.portable_marker {
+        Some(marker) => std::fs::OpenOptions::new().write(true).create_new(true).open(ctx.game_dir.join(marker)).map(|_| ()),
+        None => Ok(()),
+    }
+}
+
 /// The files a copy will hold, relative to the game folder.
 #[derive(Debug, Clone, Default)]
 pub struct Plan {
@@ -316,6 +334,26 @@ portable_data = "{game_dir}/user"
 [install]
 folder = "T Game"
 "#;
+
+    #[test]
+    fn data_stays_beside_a_new_game_but_existing_data_is_not_left_behind() {
+        let (dir, mut ctx, _) = source();
+        assert!(!can_keep_data_here(&ctx), "without a data folder in the manifest it is in the game's folder anyway");
+        ctx.manifest.paths.data = hub_manifest::PerSystem { windows: Some("{appdata}/T".into()), linux: Some("{xdg_data}/T".into()) };
+        let user_folder = dir.path().join("player");
+        ctx.system = SystemDirs { appdata: Some(user_folder.clone()), xdg_data: Some(user_folder), ..Default::default() };
+        assert!(can_keep_data_here(&ctx));
+        let user = ctx.data_dir().unwrap();
+        assert!(!user.starts_with(&ctx.game_dir));
+        std::fs::create_dir_all(&user).unwrap();
+        assert!(can_keep_data_here(&ctx), "an empty folder holds nothing to lose");
+        std::fs::write(user.join("save"), b"x").unwrap();
+        assert!(!can_keep_data_here(&ctx));
+        std::fs::remove_file(user.join("save")).unwrap();
+        keep_data_here(&ctx).unwrap();
+        assert_eq!(ctx.data_dir().unwrap(), ctx.game_dir.join("user"));
+        assert!(!can_keep_data_here(&ctx), "already there");
+    }
 
     fn source() -> (tempfile::TempDir, GameContext, PathBuf) {
         let dir = tempfile::tempdir().unwrap();

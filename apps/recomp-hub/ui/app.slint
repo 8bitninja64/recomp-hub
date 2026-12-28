@@ -1,4 +1,5 @@
 import { Theme, Nav, Focus, Brand } from "theme.slint";
+import { PadPage, PadRow } from "controller.slint";
 import { HubButton, Sprite, StatusPill, ProgressBar, Glyph, Mark, Card, Heading, Body, ScrollPage, ScrollBox, CheckLine } from "components.slint";
 export { Theme, Nav, Focus, Brand }
 
@@ -456,8 +457,6 @@ export component AppWindow inherits Window {
     in property <float> prepare-progress;
     in property <string> prepare-text;
     in property <string> prepare-detail;
-    in property <[string]> controllers;
-    in property <string> controller-text;
     in property <[ChoiceItem]> presets;
     in property <int> selected-preset;
     in property <string> graphics-text;
@@ -602,6 +601,19 @@ export component AppWindow inherits Window {
     callback mods-cancel();
     // A button of the settings page (row index).
     callback page-action(int);
+    // The controller page. Its controls stand in two columns; `pad-focus` counts them left column
+    // first, then Reset and Back. `pad-capture`: the control that waits for a button (-1: none).
+    in property <[PadRow]> pad-left;
+    in property <[PadRow]> pad-right;
+    in-out property <int> pad-focus;
+    in property <int> pad-capture: -1;
+    in property <bool> pad-can-reset;
+    in property <string> pad-text;
+    in property <string> pad-message;
+    in property <int> pad-message-level;
+    in property <string> pad-shared;
+    callback pad-action(int);
+    callback pad-reset();
     callback pick-choose(int);
     callback text-edited(string);
     callback text-save(string);
@@ -711,10 +723,10 @@ export component AppWindow inherits Window {
         // ---------------------------------------------------------------- Home
         if root.screen == 0: HorizontalLayout {
             vertical-stretch: 1;
-            // The menu column on the left; the support button, if any, on the right.
+            // The menu column on the left; Exit and the support button, if any, on the right.
             alignment: space-between;
             VerticalLayout {
-                width: min(stage.width, (Theme.compact ? 600 : 460) * Theme.u);
+                width: Theme.compact ? min(stage.width - 140 * Theme.u, 600 * Theme.u) : min(stage.width, 460 * Theme.u);
                 spacing: (Theme.compact ? 8 : 12) * Theme.u;
                 // Everything starts on the menu's left edge (the menu leaves room for the outline of
                 // its focused entry).
@@ -769,7 +781,7 @@ export component AppWindow inherits Window {
                         // Room for the focus outline (a page clips what is outside it).
                         padding: 8 * Theme.u;
                         padding-right: 14 * Theme.u;
-                        spacing: 4 * Theme.u;
+                        spacing: 8 * Theme.u;
                         alignment: start;
                         HubButton {
                             text: root.play-label;
@@ -780,21 +792,9 @@ export component AppWindow inherits Window {
                             // Back on Play when the game has ended (it is disabled while playing).
                             focus-when-enabled: true;
                             min-height: (Theme.compact ? 60 : 72) * Theme.u;
-                            border-radius: Theme.round < 1 ? 16 * Theme.u * Theme.round : self.height / 2;
+                            border-radius: self.height / 2;
                             text-size: (Theme.compact ? 24 : 28) * Theme.u;
                             clicked => { root.play(); }
-                        }
-                        // Here and in Settings: the player decides about it when starting the game.
-                        if root.can-direct-launch: HubButton {
-                            text: @tr("Skip the launcher");
-                            // How to come back, once it matters.
-                            hint: root.direct-launch-on ? @tr("When the game is ready, opening {0} starts it right away. To come back, choose Open Launcher in the game if it has that, or start {0} with --show-hub.", Brand.name) : "";
-                            value: root.direct-launch-value;
-                            toggle: root.direct-launch-on ? 1 : 0;
-                            min-height: 44 * Theme.u;
-                            text-size: Theme.small;
-                            restore-key: "home.skip";
-                            clicked => { root.setting-action(0); }
                         }
                         Rectangle { height: 4 * Theme.u; }
                         if root.update-notice != "": HubButton {
@@ -805,10 +805,10 @@ export component AppWindow inherits Window {
                             clicked => { root.open-updates(); }
                         }
                         for item[i] in root.menu: HubButton {
-                            menu: true;
+                            capitals: true;
                             text: item.label;
                             enabled: item.enabled;
-                            min-height: 46 * Theme.u;
+                            min-height: 48 * Theme.u;
                             text-size: 21 * Theme.u;
                             restore-key: "menu:" + item.key;
                             clicked => { root.menu-action(i); }
@@ -852,11 +852,23 @@ export component AppWindow inherits Window {
                     }
                 }
             }
-            // Wide windows: Recomp Hub's own support button in the bottom right corner.
-            if !Theme.compact && root.hub-support-visible: VerticalLayout {
-                alignment: end;
+            VerticalLayout {
+                alignment: space-between;
                 horizontal-stretch: 0;
-                CoffeeButton {
+                HorizontalLayout {
+                    alignment: end;
+                    HubButton {
+                        text: @tr("Exit");
+                        leave: true;
+                        min-width: (Theme.compact ? 120 : 170) * Theme.u;
+                        min-height: (Theme.compact ? 52 : 64) * Theme.u;
+                        text-size: (Theme.compact ? 20 : 24) * Theme.u;
+                        restore-key: "home.exit";
+                        clicked => { root.quit(); }
+                    }
+                }
+                // Wide windows: Recomp Hub's own support button in the bottom right corner.
+                if !Theme.compact && root.hub-support-visible: CoffeeButton {
                     clicked => { root.open-hub-support(); }
                 }
             }
@@ -945,7 +957,7 @@ export component AppWindow inherits Window {
                         Body { text: root.input-help; }
                         Rectangle {
                             height: 56 * Theme.u;
-                            border-radius: 12 * Theme.u * Theme.round;
+                            border-radius: 12 * Theme.u;
                             background: Theme.bg.transparentize(0.3);
                             HorizontalLayout {
                                 padding-left: 18 * Theme.u;
@@ -1020,43 +1032,6 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    if root.setup-page == 3: VerticalLayout {
-                        spacing: 16 * Theme.u;
-                        Heading { text: @tr("Controller"); }
-                        Body { text: root.controller-text; }
-                        for name in root.controllers: HorizontalLayout {
-                            spacing: 12 * Theme.u;
-                            // The dot keeps its own width; the name starts right after it.
-                            VerticalLayout { alignment: center; horizontal-stretch: 0; Mark { kind: 5; tint: Theme.ok; } }
-                            Text { text: name; color: Theme.text; font-weight: 600; vertical-alignment: center; horizontal-alignment: left; horizontal-stretch: 1; wrap: word-wrap; }
-                        }
-                        Rectangle { height: 6 * Theme.u; }
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 14 * Theme.u;
-                            HubButton { text: @tr("Next"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.setup-next(); } }
-                            HubButton { text: @tr("Back"); clicked => { root.setup-back(); } }
-                        }
-                    }
-
-                    if root.setup-page == 4: VerticalLayout {
-                        spacing: 14 * Theme.u;
-                        Heading { text: @tr("Graphics"); }
-                        Body { text: root.graphics-text; }
-                        Choices {
-                            items: root.presets;
-                            selected: root.selected-preset;
-                            focus-first: true;
-                            choose(i) => { root.select-preset(i); }
-                        }
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 14 * Theme.u;
-                            HubButton { text: @tr("Next"); primary: true; min-width: 180 * Theme.u; clicked => { root.setup-next(); } }
-                            HubButton { text: @tr("Back"); clicked => { root.setup-back(); } }
-                        }
-                    }
-
                     if root.setup-page == 5: VerticalLayout {
                         spacing: 18 * Theme.u;
                         Heading { text: root.finish-title; }
@@ -1066,7 +1041,7 @@ export component AppWindow inherits Window {
                             alignment: start;
                             spacing: 14 * Theme.u;
                             if root.finish-ready: HubButton {
-                                text: @tr("Open the Launcher");
+                                text: @tr("Start Launcher");
                                 primary: true;
                                 autofocus: true;
                                 min-width: 240 * Theme.u;
@@ -1074,7 +1049,6 @@ export component AppWindow inherits Window {
                                 text-size: 24 * Theme.u;
                                 clicked => { root.go-home(); }
                             }
-                            if root.finish-ready: HubButton { text: @tr("Play"); min-width: 160 * Theme.u; clicked => { root.play(); } }
                             if !root.finish-ready: HubButton { text: @tr("Back"); primary: true; autofocus: true; min-width: 180 * Theme.u; clicked => { root.setup-back(); } }
                             if !root.finish-ready && root.installer: HubButton { text: @tr("Quit"); clicked => { root.quit(); } }
                         }
@@ -1085,7 +1059,7 @@ export component AppWindow inherits Window {
                         Heading { text: @tr("Choose Where to Install"); }
                         Body { text: root.install-intro; }
                         Rectangle {
-                            border-radius: 12 * Theme.u * Theme.round;
+                            border-radius: 12 * Theme.u;
                             background: Theme.bg.transparentize(0.3);
                             VerticalLayout {
                                 padding: 18 * Theme.u;
@@ -1384,7 +1358,7 @@ export component AppWindow inherits Window {
                 list := Rectangle {
                     vertical-stretch: 1;
                     clip: true;
-                    border-radius: 14 * Theme.u * Theme.round;
+                    border-radius: 14 * Theme.u;
                     background: Theme.bg.transparentize(0.35);
                     border-width: browse-focus.has-focus ? 2 * Theme.u : 0;
                     border-color: Theme.focus.transparentize(0.5);
@@ -1396,7 +1370,7 @@ export component AppWindow inherits Window {
                         padding: 6 * Theme.u;
                         for row[i] in root.browse-rows: Rectangle {
                             height: 50 * Theme.u;
-                            border-radius: 10 * Theme.u * Theme.round;
+                            border-radius: 10 * Theme.u;
                             background: i == root.browse-selected ? Theme.selected : row-ta.has-hover ? Theme.surface-2 : transparent;
                             border-width: i == root.browse-selected ? 2 * Theme.u : 0;
                             border-color: Theme.focus;
@@ -1898,7 +1872,7 @@ export component AppWindow inherits Window {
                             if !row.main: Rectangle {
                                 horizontal-stretch: 1;
                                 min-height: 56 * Theme.u;
-                                border-radius: 16 * Theme.u * Theme.round;
+                                border-radius: 16 * Theme.u;
                                 background: Theme.surface.transparentize(0.5);
                                 border-width: 1 * Theme.u;
                                 border-color: Theme.text.transparentize(0.9);
@@ -2032,7 +2006,7 @@ export component AppWindow inherits Window {
                     // The focused row's help, always visible at the bottom.
                     if root.page-help != "": Rectangle {
                         background: Theme.bg.transparentize(0.35);
-                        border-radius: 14 * Theme.u * Theme.round;
+                        border-radius: 14 * Theme.u;
                         HorizontalLayout {
                             padding: 18 * Theme.u;
                             padding-left: root.pad;
@@ -2040,6 +2014,28 @@ export component AppWindow inherits Window {
                             Text { text: root.page-help; color: Theme.text; font-size: Theme.small; wrap: word-wrap; }
                         }
                     }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- Controller buttons
+        if root.screen == 20: HorizontalLayout {
+            vertical-stretch: 1;
+            Card {
+                horizontal-stretch: 1;
+                PadPage {
+                    left: root.pad-left;
+                    right: root.pad-right;
+                    focus-at <=> root.pad-focus;
+                    capture: root.pad-capture;
+                    can-reset: root.pad-can-reset;
+                    text: root.pad-text;
+                    message: root.pad-message;
+                    message-level: root.pad-message-level;
+                    shared: root.pad-shared;
+                    kind: root.pad-style;
+                    choose(i) => { root.pad-action(i); }
+                    reset => { root.pad-reset(); }
                 }
             }
         }
@@ -2096,7 +2092,7 @@ export component AppWindow inherits Window {
                     Text { text: root.text-rule; color: Theme.muted; font-size: Theme.small; wrap: word-wrap; }
                     if !root.kb-open: Rectangle {
                         height: 60 * Theme.u;
-                        border-radius: 14 * Theme.u * Theme.round;
+                        border-radius: 14 * Theme.u;
                         background: Theme.bg.transparentize(0.3);
                         border-width: field.has-focus ? 3 * Theme.u : 1 * Theme.u;
                         border-color: field.has-focus ? Theme.focus : Theme.text.transparentize(0.86);
@@ -2140,7 +2136,7 @@ export component AppWindow inherits Window {
                     // field as it was.
                     if root.kb-open: Rectangle {
                         height: 60 * Theme.u;
-                        border-radius: 14 * Theme.u * Theme.round;
+                        border-radius: 14 * Theme.u;
                         background: Theme.bg.transparentize(0.3);
                         border-width: 1 * Theme.u;
                         border-color: Theme.text.transparentize(0.86);
@@ -2443,7 +2439,7 @@ export component AppWindow inherits Window {
         opacity: min(self.t, self.shown);
         width: min(parent.width - 80 * Theme.u, toast-text.preferred-width + 56 * Theme.u);
         height: toast-text.preferred-height + 28 * Theme.u;
-        border-radius: 18 * Theme.u * Theme.round;
+        border-radius: 18 * Theme.u;
         background: Theme.surface-2;
         border-width: 1 * Theme.u;
         border-color: Theme.accent.transparentize(0.4);

@@ -87,8 +87,6 @@ enum Page {
     Install,
     Locate(usize),
     Prepare,
-    Controller,
-    Graphics,
     Shaders,
     Finish,
 }
@@ -99,8 +97,6 @@ impl Page {
             Page::Welcome => SetupStep::Welcome,
             Page::Locate(_) => SetupStep::Locate,
             Page::Prepare => SetupStep::Prepare,
-            Page::Controller => SetupStep::Controller,
-            Page::Graphics => SetupStep::Graphics,
             Page::Install => SetupStep::Install,
             Page::Shaders => SetupStep::Shaders,
             Page::Finish => SetupStep::Finish,
@@ -111,8 +107,6 @@ impl Page {
             Page::Welcome => 0,
             Page::Locate(_) => 1,
             Page::Prepare => 2,
-            Page::Controller => 3,
-            Page::Graphics => 4,
             Page::Finish => 5,
             Page::Install => 6,
             Page::Shaders => 7,
@@ -388,10 +382,6 @@ impl Session {
         if m.prepare.is_some() {
             pages.push(Page::Prepare);
         }
-        pages.push(Page::Controller);
-        if m.graphics.as_ref().is_some_and(|g| !g.presets.is_empty()) {
-            pages.push(Page::Graphics);
-        }
         if shaders::can_prepare(&ctx) {
             pages.push(Page::Shaders);
         }
@@ -544,6 +534,8 @@ struct App {
     last_input_dir: Option<PathBuf>,
     pad_names: Vec<String>,
     pad_style: gamepad::Style,
+    /// The last button pressed was taken by the controller page: ignore it while it is held.
+    held_for_capture: bool,
     task_cancel: Arc<AtomicBool>,
     task_busy: bool,
     poll_timer: slint::Timer,
@@ -828,7 +820,8 @@ fn main() {
     let args = parse_args();
     let exe_dir = program_dir(std::env::current_exe().ok(), std::env::var_os("APPIMAGE").map(PathBuf::from));
     let system = SystemDirs::from_env();
-    let mut hub_dir = state::hub_data_dir(&exe_dir, &system);
+    let beside = GameContext::load(&exe_dir).ok();
+    let mut hub_dir = state::choose_hub_dir(&exe_dir, &system, beside.as_ref().map(|c| c.id()));
     let _ = std::fs::create_dir_all(&hub_dir);
     set_log_path(Some(hub_dir.join("recomp-hub.log")));
     log(&format!("Recomp Hub {VERSION} starting ({} {})", std::env::consts::OS, std::env::consts::ARCH));
@@ -929,6 +922,7 @@ fn main() {
             last_input_dir: None,
             pad_names: vec![],
             pad_style: gamepad::Style::Keyboard,
+            held_for_capture: false,
             task_cancel: Arc::new(AtomicBool::new(false)),
             task_busy: false,
             copying: false,
@@ -975,12 +969,37 @@ fn main() {
                 let _ = slint::invoke_from_event_loop(move || {
                     let Some(ui) = weak.upgrade() else { return };
                     match message {
-                        gamepad::Message::Action(action) => on_pad_action(&ui, action),
+                        gamepad::Message::Press { button, action } => {
+                            // The controller page may be waiting for this button.
+                            let taken = with_app(|app| {
+                                let taken = app.capture_press(button);
+                                app.held_for_capture = taken;
+                                taken
+                            });
+                            if let Some(action) = action.filter(|_| taken != Some(true)) {
+                                on_pad_action(&ui, action);
+                            }
+                        }
+                        gamepad::Message::Direction { action, repeat } => {
+                            // No moving while the page waits, nor by a direction button that was
+                            // just assigned and is still held.
+                            let ignored = with_app(|app| {
+                                app.held_for_capture &= repeat;
+                                app.held_for_capture || app.capturing()
+                            });
+                            if ignored != Some(true) {
+                                on_pad_action(&ui, action);
+                            }
+                        }
                         gamepad::Message::Controllers { names, style } => {
                             with_app(|app| {
                                 app.pad_names = names;
                                 app.pad_style = if app.pad_names.is_empty() { gamepad::Style::Keyboard } else { style };
                                 app.update_prompts();
+                                // The controller page names the buttons of the controller in use.
+                                if ui.get_screen() == options_screens::SCREEN_CONTROLLER && !app.capturing() {
+                                    app.options_refresh_if_shown();
+                                }
                             });
                         }
                     }
@@ -1064,12 +1083,18 @@ fn on_pad_action(ui: &AppWindow, action: gamepad::Action) {
     }
     use slint::platform::Key;
     let keyboard_open = ui.get_kb_open();
+    let columns = ui.get_screen() == options_screens::SCREEN_CONTROLLER;
     match action {
         // The on-screen keyboard is a grid: directions move between keys.
         gamepad::Action::Up if keyboard_open => send_key(ui, Key::UpArrow),
         gamepad::Action::Down if keyboard_open => send_key(ui, Key::DownArrow),
         gamepad::Action::Left if keyboard_open => send_key(ui, Key::LeftArrow),
         gamepad::Action::Right if keyboard_open => send_key(ui, Key::RightArrow),
+        // The controller page has two columns: directions move as on screen.
+        gamepad::Action::Up if columns => send_key(ui, Key::UpArrow),
+        gamepad::Action::Down if columns => send_key(ui, Key::DownArrow),
+        gamepad::Action::Left if columns => send_key(ui, Key::LeftArrow),
+        gamepad::Action::Right if columns => send_key(ui, Key::RightArrow),
         gamepad::Action::Confirm => {
             // Confirm on a text field opens Recomp Hub's keyboard, unless Steam's own keyboard
             // is there (it types into the field; Confirm then saves).
@@ -1139,7 +1164,12 @@ fn wire_callbacks(ui: &AppWindow) {
         with_app(|app| app.install_start());
     });
     ui.on_install_keep(|| {
-        with_app(|app| app.setup_next());
+        with_app(|app| {
+            if app.install_portable {
+                app.keep_data_here();
+            }
+            app.setup_next();
+        });
     });
     ui.on_install_toggle_portable(|| {
         with_app(|app| app.install_toggle_portable());
@@ -1254,6 +1284,12 @@ fn wire_callbacks(ui: &AppWindow) {
     });
     ui.on_page_action(|i| {
         with_app(|app| app.options_page_action(i.max(0) as usize));
+    });
+    ui.on_pad_action(|i| {
+        with_app(|app| app.pad_row_action(i.max(0) as usize));
+    });
+    ui.on_pad_reset(|| {
+        with_app(|app| app.pad_reset());
     });
     ui.on_pick_choose(|i| {
         with_app(|app| {
@@ -1465,15 +1501,9 @@ impl App {
             let rgb = |hex: Option<&str>| hex.and_then(hub_manifest::parse_color).map(|(r, g, b)| ui_logic::Rgb(r, g, b));
             ui_logic::palette(rgb(resolved.primary.hex.as_deref()), rgb(resolved.accent.hex.as_deref()), rgb(resolved.background.hex.as_deref()))
         };
-        // The game's menu style goes with the game's own colors, its font with its pictures. High
+        // The game's menu capitals go with the game's own colors, its font with its pictures. High
         // contrast keeps the system's font, which is the easier one to read.
         let style = self.game.as_ref().filter(|g| g.state.theme.preset.is_none()).map(|g| &g.ctx.manifest.theme);
-        t.set_round(if style.is_some_and(|m| m.corners == hub_manifest::Corners::Square) { 0.12 } else { 1.0 });
-        t.set_selection(match style.map(|m| m.selection).unwrap_or_default() {
-            hub_manifest::Selection::Plate => 0,
-            hub_manifest::Selection::Bar => 1,
-            hub_manifest::Selection::Underline => 2,
-        });
         t.set_capitals(style.is_some_and(|m| m.capitals));
         let font = resolved.font.as_ref().filter(|_| !self.settings.high_contrast).and_then(|f| {
             let family = fonts::family(&f.path);
@@ -1508,17 +1538,6 @@ impl App {
         ui.set_pad_style(self.pad_style as i32);
         ui.set_confirm_glyph(s(confirm));
         ui.set_back_glyph(s(back));
-        ui.set_controllers(model(self.pad_names.iter().map(s).collect()));
-        ui.set_controller_text(s(if self.pad_names.is_empty() {
-            tr!("No controller is connected. You can use the keyboard and mouse, or connect a controller now: it is detected right away. On Steam Deck, the built-in controls work through Steam Input.")
-        } else {
-            trn!(
-                "Recomp Hub found {n} controller. Button prompts are shown in {style} style. The game uses its own controller settings, which you can change in its menus.",
-                "Recomp Hub found {n} controllers. Button prompts are shown in {style} style. The game uses its own controller settings, which you can change in its menus.",
-                self.pad_names.len() as i64,
-                style = self.pad_style.label()
-            )
-        }));
     }
 
     fn show_screen(&self, screen: i32) {
@@ -1628,8 +1647,6 @@ impl App {
                         Page::Install => tr!("Install"),
                         Page::Prepare => tr!("Prepare"),
                         Page::Shaders => tr!("Shaders"),
-                        Page::Controller => tr!("Controller"),
-                        Page::Graphics => tr!("Graphics"),
                         // TRANSLATORS: the last setup step ("finished"), not the keyboard's Done key.
                         Page::Finish => tr!("setup step" => "Done"),
                     }),
@@ -1639,6 +1656,7 @@ impl App {
         self.settings.last_game_dir = Some(session.ctx.game_dir.clone());
         self.save_settings();
         log(&format!("game: {} ({})", m.game.name, ctx.game_dir.display()));
+        self.install_portable = hub_core::install::can_keep_data_here(&session.ctx);
         // The installer comes first; the launcher opens when setup is finished.
         let needs_setup = session.needs_setup();
         ui.set_installer(needs_setup);
@@ -1773,7 +1791,10 @@ impl App {
             }
             // Back on the on-screen keyboard is its Cancel.
             options_screens::SCREEN_TEXT if self.ui().get_kb_open() => self.close_keyboard(false),
-            options_screens::SCREEN_PAGE | options_screens::SCREEN_PICK | options_screens::SCREEN_TEXT | options_screens::SCREEN_ASK => {
+            options_screens::SCREEN_PAGE
+            | options_screens::SCREEN_CONTROLLER
+            | options_screens::SCREEN_PICK
+            | options_screens::SCREEN_TEXT | options_screens::SCREEN_ASK => {
                 self.options_back()
             }
             SCREEN_ABOUT => self.leave_to(SCREEN_SETTINGS),
@@ -1934,7 +1955,7 @@ impl App {
             SCREEN_MODS => self.refresh_mods(),
             components_screen::SCREEN_COMPONENTS => self.refresh_components(),
             // Settings can be changed again; the game may have rewritten its settings file.
-            options_screens::SCREEN_PAGE => self.options_refresh_if_shown(),
+            options_screens::SCREEN_PAGE | options_screens::SCREEN_CONTROLLER => self.options_refresh_if_shown(),
             install_screen::SCREEN_SHADERS => self.show_shader_state(),
             _ => {}
         }
@@ -1951,7 +1972,12 @@ impl App {
             return self.toast(tr!("An update is being installed. Setup is available again when it is finished."));
         }
         // Resume an interrupted setup where it stopped; Setup & Repair starts at the beginning.
-        let resume = if from_home || g.state.setup_complete { SetupStep::Welcome } else { g.state.setup_step };
+        let resume = match g.state.setup_step {
+            _ if from_home || g.state.setup_complete => SetupStep::Welcome,
+            // Steps of earlier versions, near the end.
+            SetupStep::Controller | SetupStep::Graphics => SetupStep::Finish,
+            step => step,
+        };
         g.page = g.pages.iter().position(|p| p.step() == resume).unwrap_or(0);
         self.show_screen(1);
         self.show_page();
@@ -1979,6 +2005,8 @@ impl App {
                     text.push(' ');
                     text.push_str(&tr!("The game is then prepared once from your copy."));
                 }
+                text.push_str("\n\n");
+                text.push_str(&where_things_go(g, &self.hub_dir));
                 ui.set_welcome_text(s(text));
             }
             Page::Locate(i) => {
@@ -2024,21 +2052,8 @@ impl App {
                     ui.set_prepare_text(s(tr!("Choose Start when you are ready. You can keep using your computer meanwhile.")));
                 }
             }
-            Page::Controller => {}
             Page::Install => self.show_install_page(),
             Page::Shaders => self.show_shader_state(),
-            Page::Graphics => {
-                let graphics = m.graphics.as_ref().unwrap();
-                let mut items = vec![ChoiceItem {
-                    label: s(tr!("Keep my current settings")),
-                    description: s(tr!("Change nothing now. Every option is also in the game's own settings menu.")),
-                }];
-                items.extend(graphics.presets.iter().map(|p| ChoiceItem { label: s(&p.label), description: s(&p.description) }));
-                ui.set_presets(model(items));
-                g.preset_choice = 0;
-                ui.set_selected_preset(0);
-                ui.set_graphics_text(s(preset_text(g)));
-            }
             Page::Finish => {
                 let status = g.status();
                 // Only what was checked on disk counts as installed.
@@ -2072,9 +2087,10 @@ impl App {
     }
 
     fn setup_next(&mut self) {
-        let Some(g) = &mut self.game else { return };
-        if g.pages[g.page] == Page::Graphics && !self.apply_preset() {
-            return;
+        let Some(g) = &self.game else { return };
+        // With an install page the player decides there.
+        if g.pages[g.page] == Page::Welcome && !g.state.setup_complete && !g.pages.contains(&Page::Install) && !g.is_installed_copy() {
+            self.keep_data_here();
         }
         let Some(g) = &mut self.game else { return };
         if g.page + 1 < g.pages.len() {
@@ -2435,8 +2451,7 @@ impl App {
         let ui = self.ui();
         let Some(g) = &mut self.game else { return };
         ui.set_selected_preset(index as i32);
-        // On the setup page item 0 is "keep current"; on the graphics screen the list is presets only.
-        g.preset_choice = if ui.get_screen() == SCREEN_GRAPHICS { index + 1 } else { index };
+        g.preset_choice = index + 1;
     }
 
     /// Writes the chosen preset into the game's settings file. False (with a message) on failure.
@@ -4549,6 +4564,30 @@ fn settings_not_text(path: &Path) -> String {
 fn mod_still_reads(name: &str, on: bool) -> String {
     // TRANSLATORS: {name} is a mod or the name of a line in the game's settings file.
     if on { tr!("{name} is still on", name = name) } else { tr!("{name} is still off", name = name) }
+}
+
+/// Setup's first page: every folder that setup and the game write to.
+fn where_things_go(g: &Session, hub_dir: &Path) -> String {
+    let game_dir = &g.ctx.game_dir;
+    let folder = game_dir.display();
+    if g.pages.contains(&Page::Install) {
+        return tr!("You choose where the game is installed in the next step.");
+    }
+    let stays = !g.state.setup_complete && !g.is_installed_copy() && hub_core::install::can_keep_data_here(&g.ctx);
+    let data = g.ctx.data_dir().ok().filter(|d| !stays && !d.starts_with(game_dir));
+    let mut text = match data {
+        None => tr!("Everything is kept in this folder: {folder}", folder = folder),
+        Some(data) => tr!(
+            "The game stays in this folder: {folder}\nIt keeps its own data (such as saves and settings) in: {data}",
+            folder = folder,
+            data = data.display()
+        ),
+    };
+    if !hub_dir.starts_with(game_dir) {
+        text.push('\n');
+        text.push_str(&tr!("Recomp Hub keeps its own settings in: {folder}", folder = hub_dir.display()));
+    }
+    text
 }
 
 fn preset_text(g: &Session) -> String {

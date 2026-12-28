@@ -43,7 +43,8 @@ always comes from the game when it has one, because it identifies the window.
   name of Recomp Hub's own, so it never replaces a system font. Characters it lacks come from the
   system's fonts. A refused font gives the normal one, with the reason in the log. Console games
   often have bitmap fonts: the game's program must turn them into a real font file first.
-- **Menu style:** `[theme] corners`, `selection` and `capitals` (docs/MANIFEST.md).
+- **Menu style:** `[theme] capitals` (docs/MANIFEST.md). `corners` and `selection` are accepted but
+  not used: buttons and panels are always rounded, and the entry in focus is outlined.
 - The menu style applies with Theme on "Game colors", the font with "Game pictures" on. High
   contrast always uses the system's font.
 - Registering fonts uses Slint's `unstable-fontique-012` feature. Its API may change in any Slint

@@ -1892,3 +1892,51 @@ fn menu_style_and_fonts() {
         assert!(!problems(&with(bad)).is_empty(), "{bad}");
     }
 }
+
+// ---- button rows ([options.buttons], kind = "button") ----
+
+const BUTTON_ROWS: &str = r#"
+[[options.categories.rows]]
+id = "jump"
+label = "Jump"
+kind = "button"
+key = "controller/jump"
+default = "a"
+[[options.categories.rows]]
+id = "aim"
+label = "Aim"
+kind = "button"
+key = "controller/aim"
+default = "lt"
+"#;
+
+fn button_words(words: &str) -> String {
+    options(BUTTON_ROWS).replace("reset = true\n", &format!("reset = true\nbuttons = {{ {words} }}\n"))
+}
+
+#[test]
+fn button_rows_name_a_key_and_a_known_button() {
+    let m = Manifest::parse(&options(BUTTON_ROWS)).unwrap();
+    assert_eq!(m.options.unwrap().pad_buttons().len(), PAD_BUTTONS.len());
+    ok(&options(BUTTON_ROWS));
+    refused(&options(BUTTON_ROWS).replace("default = \"a\"\n", ""), "names the button the game starts with");
+    refused(&options(BUTTON_ROWS).replace("default = \"a\"", "default = \"guide\""), "not one of the game's controller buttons");
+    refused(&options(BUTTON_ROWS).replace("key = \"controller/jump\"\n", ""), "names the key it writes");
+    refused(&options(BUTTON_ROWS).replace("controller/aim", "controller/jump"), "a key belongs to one row");
+    refused(&options(BUTTON_ROWS).replace("\"Jump\"", &format!("{:?}", "x".repeat(41))), "at most 40");
+    refused(&options(BUTTON_ROWS).replace("default = \"a\"", "default = \"a\"\nmin = 1"), "min");
+    refused(&options(BUTTON_ROWS).replace("default = \"a\"", "default = \"a\"\nwhen = { row = \"aim\", choices = [\"a\"] }"), "always applies");
+}
+
+#[test]
+fn button_words_are_known_buttons_with_different_values() {
+    let good = button_words("a = \"0\", b = \"1\", lt = \"LTrigger\"");
+    ok(&good);
+    let o = Manifest::parse(&good).unwrap().options.unwrap();
+    assert_eq!(o.pad_buttons(), [("a", "0".to_string()), ("b", "1".to_string()), ("lt", "LTrigger".to_string())]);
+    refused(&button_words("a = \"0\", lt = \"1\", guide = \"2\""), "is not a controller button");
+    refused(&button_words("a = \"pad\", lt = \"PAD\""), "have the same value");
+    refused(&button_words("a = \"0\", b = \"1\""), "not one of the game's controller buttons");
+    refused(&button_words("a = \"\", lt = \"1\""), "options.buttons.a");
+    refused(&options(FPS_ROW).replace("reset = true\n", "reset = true\nbuttons = { a = \"0\", b = \"1\" }\n"), "only used by kind");
+}
