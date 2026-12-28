@@ -378,7 +378,9 @@ pub fn recover_before_load(game_dir: &Path) -> Result<Option<String>, UpdateErro
     if !interrupted {
         return Ok(None);
     }
-    match lock_work(game_dir, Duration::ZERO) {
+    // A lock can outlive its owner for a moment: Windows may release it late, and on Linux a program
+    // that is just being started still holds a copy.
+    match lock_work(game_dir, Duration::from_secs(1)) {
         Ok(Some(_lock)) => recover(game_dir),
         _ => Ok(None),
     }
