@@ -9,6 +9,8 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
 ### Added
 
 - "Join 8bitninja64 on Discord" on the main screen, beside "Buy me a coffee". It shows the address
