@@ -78,6 +78,8 @@ const SOURCE_URL: &str = env!("CARGO_PKG_REPOSITORY");
 /// Recomp Hub's own voluntary support page (the main screen's "Buy me a coffee"; hidden with
 /// Settings > Show support links, and shown before it opens).
 const HUB_SUPPORT_URL: &str = "https://ko-fi.com/8bitninja64";
+/// The developer's Discord server (beside it, hidden with it). The invitation does not expire.
+const HUB_DISCORD_URL: &str = "https://discord.gg/sQuA4pDQE3";
 
 // ------------------------------------------------------------------------------------ state
 
@@ -1223,6 +1225,9 @@ fn wire_callbacks(ui: &AppWindow) {
     ui.on_open_support(|| {
         with_app(|app| app.open_support());
     });
+    ui.on_open_hub_discord(|| {
+        with_app(|app| app.ask_open_link(&tr!("Join 8bitninja64 on Discord"), HUB_DISCORD_URL));
+    });
     ui.on_open_hub_support(|| {
         with_app(|app| app.ask_open_link(&tr!("Buy me a coffee"), HUB_SUPPORT_URL));
     });
@@ -1583,7 +1588,7 @@ impl App {
             _ if key.starts_with("menu:") => self.menu.iter().any(|i| i.enabled && i.key == key[5..]),
             "settings.diagnostics" => ui.get_has_diagnostics(),
             "info.support" | "about.support" => ui.get_support_visible(),
-            "home.coffee" => ui.get_hub_support_visible(),
+            "home.coffee" | "home.discord" => ui.get_hub_support_visible(),
             "about.source" => !ui.get_about_source_url().is_empty(),
             "diag.report" => !ui.get_diag_busy(),
             _ => true,

@@ -184,6 +184,40 @@ component CoffeeButton inherits HubButton {
     }
 }
 
+// The invitation to the developer's Discord server (Home), beside the coffee button. Pressing it
+// shows the address first, too. The speech bubble is our own drawing, not Discord's logo.
+component DiscordButton inherits HubButton {
+    text: @tr("Join 8bitninja64 on Discord");
+    text-size: Theme.small;
+    pad-x: 14 * Theme.u;
+    pad-left: 50 * Theme.u;
+    min-height: 48 * Theme.u;
+    restore-key: "home.discord";
+    Rectangle {
+        x: 13 * Theme.u;
+        y: (parent.height - self.height) / 2;
+        width: 28 * Theme.u;
+        height: 26 * Theme.u;
+        accessible-role: none;
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 28;
+            viewbox-height: 26;
+            fill: #5865f2;
+            commands: "M 7 1 H 21 A 6 6 0 0 1 27 7 V 14 A 6 6 0 0 1 21 20 H 14 L 7 25.5 V 20 A 6 6 0 0 1 1 14 V 7 A 6 6 0 0 1 7 1 Z";
+        }
+        for i in 3: Rectangle {
+            x: (6.5 + i * 6) * Theme.u;
+            y: 9 * Theme.u;
+            width: 3 * Theme.u;
+            height: 3 * Theme.u;
+            border-radius: 1.5 * Theme.u;
+            background: white;
+        }
+    }
+}
+
 // One entry of the launcher's menu (Rust builds the list from what the game offers).
 export struct MenuItem {
     key: string,
@@ -507,7 +541,7 @@ export component AppWindow inherits Window {
     in property <string> background-value;
     in property <bool> has-player-background;
     in property <bool> theme-customized;
-    // Recomp Hub's own support button on Home (the player has not hidden support links).
+    // Recomp Hub's own Discord and support buttons on Home (the player has not hidden them).
     in property <bool> hub-support-visible;
     in property <bool> has-game-sounds;
     in property <string> sound-volume-value;
@@ -578,6 +612,7 @@ export component AppWindow inherits Window {
     callback open-link(int);
     callback open-support();
     callback open-hub-support();
+    callback open-hub-discord();
     callback browse-move(int);
     callback browse-activate();
     callback browse-click(int);
@@ -847,9 +882,14 @@ export component AppWindow inherits Window {
                         restore-key: "home.settings";
                         clicked => { root.open-settings(); }
                     }
-                    if Theme.compact && root.hub-support-visible: CoffeeButton {
-                        clicked => { root.open-hub-support(); }
-                    }
+                }
+                // Narrow windows: Recomp Hub's own links in a row of their own.
+                if Theme.compact && root.hub-support-visible: HorizontalLayout {
+                    padding-left: 8 * Theme.u;
+                    padding-right: 14 * Theme.u;
+                    spacing: 10 * Theme.u;
+                    DiscordButton { clicked => { root.open-hub-discord(); } }
+                    CoffeeButton { clicked => { root.open-hub-support(); } }
                 }
             }
             VerticalLayout {
@@ -867,9 +907,12 @@ export component AppWindow inherits Window {
                         clicked => { root.quit(); }
                     }
                 }
-                // Wide windows: Recomp Hub's own support button in the bottom right corner.
-                if !Theme.compact && root.hub-support-visible: CoffeeButton {
-                    clicked => { root.open-hub-support(); }
+                // Wide windows: Recomp Hub's own links in the bottom right corner.
+                if !Theme.compact && root.hub-support-visible: HorizontalLayout {
+                    alignment: end;
+                    spacing: 10 * Theme.u;
+                    DiscordButton { clicked => { root.open-hub-discord(); } }
+                    CoffeeButton { clicked => { root.open-hub-support(); } }
                 }
             }
         }
@@ -1217,7 +1260,7 @@ export component AppWindow inherits Window {
                     }
                     HubButton {
                         text: @tr("Show support links");
-                        hint: @tr("Optional links to support {0} (on the main screen) and the game's developers (in Game Info and About {0}).", Brand.name);
+                        hint: @tr("Optional links: Discord and support for {0} (on the main screen), and support for the game's developers (in Game Info and About {0}).", Brand.name);
                         value: root.support-links-value;
                         toggle: root.support-links-on ? 1 : 0;
                         clicked => { root.setting-action(6); }

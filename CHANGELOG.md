@@ -9,6 +9,11 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+### Added
+
+- "Join 8bitninja64 on Discord" on the main screen, beside "Buy me a coffee". It shows the address
+  and a QR code before anything opens, and Settings > Show support links hides both.
+
 ## [0.3.0] - 2026-12-28
 
 ### Changed

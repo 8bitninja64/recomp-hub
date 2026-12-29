@@ -104,7 +104,7 @@ game has not created yet says so), the game's
 | Reduced motion | Turns off every animation |
 | High contrast | Black background, white text, yellow accent and focus; the game's background artwork is hidden |
 | Interface size | Automatic (follows the window: 1280x800 is 100%, a 1080p TV about 135%), or 100-200%, 75%, 90%. It never grows beyond what fits the window ("fitted to window") |
-| Show support links | Shows or hides the game's support link. Only when the game has one |
+| Show support links | Shows or hides the Discord and coffee buttons on the main screen, and the game's own support link if it has one |
 | Diagnostics | Checks, reports and repairs, when the game offers them |
 | About Recomp Hub | Version, build, platform, license, third-party licenses, source code link |
 

@@ -1061,8 +1061,8 @@ fn one_click_presses_an_unfocused_button() {
     require_debug_info(&all, "home");
     let buttons: Vec<&Element> = all.iter().filter(|e| e.is_a("HubButton") && e.enabled).collect();
     assert!(buttons.len() >= 2, "home: too few buttons: {}", buttons.len());
-    // Play takes the focus as the screen appears; click the one in the bottom right corner.
-    let target = buttons.iter().max_by(|a, b| (a.x + a.y).total_cmp(&(b.x + b.y))).unwrap();
+    // Play takes the focus as the screen appears; click the last one of the lowest row.
+    let target = buttons.iter().max_by(|a, b| a.y.total_cmp(&b.y).then(a.x.total_cmp(&b.x))).unwrap();
     let position = slint::LogicalPosition::new(target.x + target.w / 2.0, target.y + target.h / 2.0);
     let serial = ui.global::<Theme>().get_focus_serial();
     ui.window().dispatch_event(WindowEvent::PointerMoved { position });

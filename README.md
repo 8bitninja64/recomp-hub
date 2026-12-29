@@ -57,6 +57,7 @@ In short:
 | About | Version, build, license, third-party licenses, source code link | 5 |
 | Support link | A game's optional, voluntary support link, only in Game Info and About, shown before it opens; can be hidden | 5 |
 | Buy me a coffee | Recomp Hub's own voluntary Ko-fi link on the main screen; shows the address and a QR code (for a phone) before anything opens; hidden with Show support links | 5 |
+| Join 8bitninja64 on Discord | The developer's Discord server, beside the coffee button; shown before it opens, hidden with Show support links | 5 |
 | One window per game | A second Recomp Hub for the same game says so and starts nothing | 5 |
 | Packages | Windows ZIP, Linux tar.gz and AppImage, SHA256SUMS (made by CI; not released yet) | 5 |
 
