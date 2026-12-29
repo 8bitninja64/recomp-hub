@@ -217,6 +217,18 @@ unreadable (every text color reaches 4.5:1 contrast; see [DESIGN_SYSTEM.md](DESI
 the manifest is not refused for its colors. High contrast mode ignores the theme and the
 background art.
 
+#### The game's art
+
+A finished port shows its own logo, background and menu font in the launcher, not the plain
+colors:
+
+1. Have your program make them from the player's files, during preparation or in a step of its
+   own, for example `{data}/launcher/logo.png`, `background.png` and `menu.ttf`.
+2. Name them in `[artwork.prepared]`, and set `primary` and `accent` to the colors of the game's
+   own menus.
+3. If a file cannot be made, leave it out: the launcher then shows the game's name and colors.
+   Pictures of your own (not the game's) can go in `[artwork]` as the fallback.
+
 ### `[features]`
 
 Each `true` needs its data section (`graphics_presets` needs `[graphics]`, `mods` needs `[mods]`
@@ -350,6 +362,34 @@ are fixed by Recomp Hub, not by the manifest:
 - players can hide it (Settings > Show support links);
 - `https://` only. Do not promise anonymity or rewards in the message.
 
+## The in-game menu (F1)
+
+If your port has a menu of its own over the game (often on F1), make it look and work like the
+launcher, so players meet one interface and not two:
+
+- **Colors:** the launcher's palette for your game, which it builds from `[theme]` `primary` and
+  `accent` (`palette` in `apps/recomp-hub/src/ui_logic.rs`): background, panels, text, accent and
+  the status colors.
+- **Shapes:** rounded buttons (corner radius 16 in a window 780 high) and panels (24), and a white
+  outline on the entry in focus. `corners` and `selection` in `[theme]` no longer change the
+  launcher, so do not follow them here either.
+- **Art:** the same logo and menu font, read from the files made for the launcher. Without them,
+  the game's name in the system font.
+- **Pages:** the same names, order and wording as the launcher's menu, for the settings both have.
+  Both write the same keys of the same settings file.
+- **Input:** everything works with a controller, the keyboard and the mouse.
+
+**Links.** A port may repeat the launcher's two buttons, side by side at the edge of the menu:
+
+| Button | Address | Picture |
+| --- | --- | --- |
+| Join 8bitninja64 on Discord | `https://discord.gg/sQuA4pDQE3` | the speech bubble of `DiscordButton` in `apps/recomp-hub/ui/app.slint` |
+| Buy me a coffee | `https://ko-fi.com/8bitninja64` | `assets/ko-fi/rainbow-mug.png` (read its README first) |
+
+These two are for 8bitninja64's own ports; other ports use their own links and pictures. Pressing
+one first shows the address and its QR code, with **Back** in focus; only "Open in your browser"
+opens it. Say that support is voluntary. No reminders, and nothing during play.
+
 ## Bundling Recomp Hub with your port
 
 1. Take `recomp-hub.exe` (Windows ZIP) or `recomp-hub` / the AppImage (Linux) from a Recomp Hub
@@ -399,4 +439,8 @@ keep game-specific knowledge in the manifest: Recomp Hub's code has no game name
 - [ ] Updates: release file names match `[updates.assets]`; a test release installs and "Return to
       the previous version" works.
 - [ ] Diagnostics: the report hides your game's secrets (add `redact` patterns if needed).
+- [ ] The launcher shows the game's logo, background and font, made from the player's copy; none of
+      them is in the release or the repository.
+- [ ] The in-game menu (F1) matches the launcher: colors, rounded shapes, font, page names.
+- [ ] The in-game menu's links show their address and QR code first, and open the right pages.
 - [ ] Support link (if any) is https and the message is honest.

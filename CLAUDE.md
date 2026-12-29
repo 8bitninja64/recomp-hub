@@ -16,6 +16,22 @@ Universal launcher for native PC recompilations (Rust + Slint). Read `docs/ARCHI
 - Keep text files LF (`.gitattributes`). Edit files with the editor tools. Python rewrites on
   Windows once produced `\r\r\n`.
 
+## Rules for our own game ports
+
+Every 8bitninja64 port that ships Recomp Hub follows these. The work is done in the game's own
+project, when the user asks for it there; how to do it is in `docs/ADDING_A_GAME.md` ("The game's
+art" and "The in-game menu (F1)").
+
+- **Game art:** the launcher shows the game's logo, background and menu font. The game's program
+  makes them from the player's own copy (`[artwork.prepared]`); they are never shipped or committed.
+- **F1 menu matches the launcher:** same colors, rounded shapes, font, logo and focus outline, the
+  same names and order of pages, and the same settings keys.
+- **Same two buttons in the F1 menu:** "Join 8bitninja64 on Discord" and "Buy me a coffee", side by
+  side, with the launcher's addresses, pictures and texts. Both show the address and a QR code
+  before anything opens.
+- When the launcher's look, buttons or addresses change, tell the user which ports need the same
+  change; do not edit them unasked.
+
 ## Commands
 
 ```
