@@ -9,6 +9,12 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+### Fixed
+
+- Recomp Hub ends with exit code 1 when its window cannot be opened because OpenGL is missing
+  (seen on Linux). It ended with 0, so a game that had started it could not tell and nothing
+  appeared.
+
 ## [0.4.0] - 2026-12-29
 
 ### Added

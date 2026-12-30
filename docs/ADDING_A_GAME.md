@@ -120,6 +120,12 @@ program = ["TestGame"]
   Recomp Hub can start `recomp-hub --show-hub` from its own folder, if it is there, and quit. A game
   that starts itself again must remove the variable first: Recomp Hub waits only for the program it
   started.
+- If your game starts Recomp Hub first, start the game itself when Recomp Hub is missing or ends with
+  an error soon after the start. Exit codes: 0 = closed normally (also when it only told the player
+  that the game is already open); 1 = its window could not be opened, with the reason on stderr and in
+  `recomp-hub.log`; 2 = already open, only with `RECOMP_HUB_NO_DIALOG=1`. With "Skip the launcher" it
+  returns the code of the game. Version 0.4.0 and older can also return 0 without a window on Linux without
+  OpenGL.
 - A game that ends with an error within 4 seconds is reported as "could not start", with its
   output in `last-run.log`.
 

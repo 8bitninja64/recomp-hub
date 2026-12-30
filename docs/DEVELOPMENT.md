@@ -34,7 +34,8 @@ fixture for 5 seconds. Add `--crash` to `launch.args` to see start-failure handl
 - translations: the catalog check (`tools/i18n/tests/repo.rs`), untranslated Slint literals
   (`slint_text_check`), placeholders at compile time
 - the UI harness (below), the single-instance test with two real processes
-  (`apps/recomp-hub/tests/single_instance.rs`), icons (`make-icons`) and packages (`package`)
+  (`apps/recomp-hub/tests/single_instance.rs`), the exit code without a display or OpenGL on Linux
+  (`apps/recomp-hub/tests/no_window.rs`), icons (`make-icons`) and packages (`package`)
 
 `cargo clippy --workspace --all-targets -- -D warnings` must be clean too (CI runs it).
 

@@ -64,6 +64,9 @@ const SCREEN_ABOUT: i32 = 15;
 const SCREEN_LINK: i32 = 16;
 const SCREEN_NOTICES: i32 = 17;
 const SCREEN_NO_GAME: i32 = 9;
+/// Exit code when the window cannot be opened or its event loop fails, so that a game which started
+/// Recomp Hub can start itself instead (docs/ADDING_A_GAME.md).
+const EXIT_NO_WINDOW: i32 = 1;
 /// Exit code of a second Recomp Hub for a game that is already open.
 const EXIT_ALREADY_OPEN: i32 = 2;
 /// Set (to 1) by tests and scripts: a message that would end the program in a message window is
@@ -907,7 +910,7 @@ fn main() {
         Err(e) => {
             log(&format!("cannot open the window: {e}"));
             eprintln!("Recomp Hub cannot open its window: {e}");
-            std::process::exit(1);
+            std::process::exit(EXIT_NO_WINDOW);
         }
     };
     ui.set_no_game_text(s(&no_game_text));
@@ -1020,13 +1023,20 @@ fn main() {
     });
     if let Err(e) = ui.show() {
         log(&format!("cannot show the window: {e}"));
-        std::process::exit(1);
+        eprintln!("Recomp Hub cannot open its window: {e}");
+        std::process::exit(EXIT_NO_WINDOW);
     }
     keep_on_screen(ui.as_weak(), 40);
-    if let Err(e) = slint::run_event_loop_until_quit() {
+    // Some systems make the window only here, so a missing OpenGL shows up as an error of the loop.
+    let result = slint::run_event_loop_until_quit();
+    if let Err(e) = &result {
         log(&format!("event loop: {e}"));
+        eprintln!("Recomp Hub cannot open its window: {e}");
     }
     log("Recomp Hub closed");
+    if result.is_err() {
+        std::process::exit(EXIT_NO_WINDOW);
+    }
 }
 
 // ----------------------------------------------------------------------------- input
