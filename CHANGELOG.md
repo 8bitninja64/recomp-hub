@@ -9,6 +9,8 @@ The release workflow uses the section whose heading is the released version
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-31
+
 ### Fixed
 
 - Recomp Hub ends with exit code 1 when its window cannot be opened because OpenGL is missing
